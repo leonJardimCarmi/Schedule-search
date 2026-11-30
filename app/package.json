@@ -2,11 +2,15 @@
   "name": "schedule-search-app",
   "private": true,
   "workspaces": [
-    "web"
+    "web",
+    "shared"
   ],
   "scripts": {
     "dev": "npm run dev --workspace web",
     "build": "npm run build --workspace web",
-    "lint": "npm run lint --workspace web"
+    "lint": "npm run lint --workspace web",
+    "generate": "npm run generate --workspace shared",
+    "generate:check": "npm run generate:check --workspace shared",
+    "typecheck": "npm run typecheck --workspace shared"
   }
 }

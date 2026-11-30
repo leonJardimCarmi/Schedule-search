@@ -1,0 +1,23 @@
+// The contract between the engine and the app, as TypeScript types (D55).
+// Everything comes from the generated file; the names below are only
+// shortcuts to parts of it, so no type here is written by hand.
+import type {
+  Layout,
+  Problem,
+  Schedule,
+  ScheduleSearchResult,
+} from './generated/result.ts'
+
+export type * from './generated/result.ts'
+
+/** The contract version this app understands (CONTRACT.md, "Versions and changes"). */
+export const SUPPORTED_FORMAT_VERSION: ScheduleSearchResult['formatVersion'] = 1
+
+export type Employee = Problem['employees'][number]
+export type Shift = Problem['shifts'][number]
+export type Kind = Layout['kinds'][number]
+export type LayoutWeek = Layout['weeks'][number]
+export type ScheduleShift = Schedule['shifts'][number]
+export type StaffMember = ScheduleShift['staff'][number]
+export type EmployeeSummary = Schedule['employees'][number]
+export type WeekSummary = Schedule['weeks'][number]
