@@ -42,7 +42,9 @@ describe('ScheduleView', () => {
     const tabs = screen.getAllByRole('tab')
     expect(tabs).toHaveLength(cafe.layout!.weeks.length)
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getAllByRole('table')).toHaveLength(1)
+    // Only the open week is drawn: its table, and the whole period's
+    expect(screen.getAllByRole('table')).toHaveLength(2)
+    expect(screen.getByRole('table', { name: 'כל התקופה, לכל עובד' })).toBeInTheDocument()
   })
 
   it('a click on a tab shows that week', async () => {

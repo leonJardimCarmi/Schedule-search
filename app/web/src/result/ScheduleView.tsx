@@ -3,6 +3,7 @@ import type { ScheduleSearchResult } from '@schedule-search/shared'
 import { useMemo, useState } from 'react'
 import { formatDate, formatDayMonth } from './format.ts'
 import { Legend } from './Legend.tsx'
+import { PeriodSummary } from './PeriodSummary.tsx'
 import { indexSchedule } from './scheduleIndex.ts'
 import { shortNames } from './shortNames.ts'
 import { WeekSummary } from './WeekSummary.tsx'
@@ -12,7 +13,8 @@ interface Props {
   result: ScheduleSearchResult
 }
 
-/** The best schedule of a result, one week at a time (steps 1.2–1.4).
+/** The best schedule of a result, one week at a time, and the whole
+ *  period (steps 1.2–1.5).
  *  Choosing another schedule comes in stage 2. */
 export function ScheduleView({ result }: Props) {
   const { problem, layout, schedules } = result
@@ -61,6 +63,7 @@ export function ScheduleView({ result }: Props) {
           </Tabs.Panel>
         ))}
       </Tabs>
+      <PeriodSummary problem={problem} schedule={best} />
     </Stack>
   )
 }

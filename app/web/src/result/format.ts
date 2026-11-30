@@ -38,3 +38,11 @@ export function weekLine({ shifts, full, belowWanted, belowMin }: WeekSummary): 
   if (belowMin > 0) parts.push(`${belowMin} מתחת למינימום`)
   return parts.join(' · ')
 }
+
+/** Minutes as hours: 6240 → "104", 5670 → "94:30". The console drops the
+ *  minutes (94 h); a manager who pays by the hour needs them. */
+export function formatHours(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest === 0 ? String(hours) : `${hours}:${String(rest).padStart(2, '0')}`
+}
