@@ -1,17 +1,18 @@
 // The contract between the engine and the app, as TypeScript types (D55).
 // Everything comes from the generated file; the names below are only
 // shortcuts to parts of it, so no type here is written by hand.
-import type {
-  Layout,
-  Problem,
-  Schedule,
-  ScheduleSearchResult,
-} from './generated/result.ts'
+import type { Layout, Problem, Schedule } from './generated/result.ts'
 
 export type * from './generated/result.ts'
-
-/** The contract version this app understands (CONTRACT.md, "Versions and changes"). */
-export const SUPPORTED_FORMAT_VERSION: ScheduleSearchResult['formatVersion'] = 1
+export { SUPPORTED_FORMAT_VERSION } from './version.ts'
+export {
+  checkResult,
+  MAX_ERRORS,
+  readResult,
+  type ResultCheck,
+  type ResultProblem,
+  type SchemaError,
+} from './validate.ts'
 
 export type Employee = Problem['employees'][number]
 export type Shift = Problem['shifts'][number]
