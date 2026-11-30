@@ -11,6 +11,7 @@
     "lint": "npm run lint --workspace web",
     "generate": "npm run generate --workspace shared",
     "generate:check": "npm run generate:check --workspace shared",
-    "typecheck": "npm run typecheck --workspace shared"
+    "typecheck": "npm run typecheck --workspace shared",
+    "test": "npm run test --workspaces --if-present"
   }
 }
