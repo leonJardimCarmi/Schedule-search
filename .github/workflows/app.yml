@@ -1,0 +1,56 @@
+# Checks the app (app/) on every push and pull request that touches it or
+# the contract it reads (APP_PLAN step 0.6). The engine has its own workflow,
+# build.yml. Results: the "Actions" tab on GitHub, and a check mark or a
+# cross next to each commit.
+name: app
+
+on:
+  push:
+    paths:
+      - 'app/**'
+      - 'contract/**'
+      - '.github/workflows/app.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'contract/**'
+      - '.github/workflows/app.yml'
+
+jobs:
+  app:
+    # The app's code is the same on every system, so Linux is enough;
+    # Windows is checked by every "npm test" on the development machine.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # npm ci installs exactly what package-lock.json says, and fails if it
+      # does not match package.json: the right install for CI
+      - name: Install
+        run: npm ci
+
+      # The types in shared/src/generated/ are what the contract gives (A6)
+      - name: Types match the contract
+        run: npm run generate:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
