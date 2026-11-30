@@ -1,21 +1,24 @@
-import { Alert, Stack, Title } from '@mantine/core'
+import { Alert, Stack, Tabs, Text, Title } from '@mantine/core'
 import type { ScheduleSearchResult } from '@schedule-search/shared'
-import { useMemo } from 'react'
-import { formatDate } from './format.ts'
+import { useMemo, useState } from 'react'
+import { formatDate, formatDayMonth } from './format.ts'
 import { Legend } from './Legend.tsx'
 import { indexSchedule } from './scheduleIndex.ts'
 import { shortNames } from './shortNames.ts'
+import { WeekSummary } from './WeekSummary.tsx'
 import { WeekTable } from './WeekTable.tsx'
 
 interface Props {
   result: ScheduleSearchResult
 }
 
-/** The best schedule of a result, week after week (step 1.2). Choosing a
- *  week (1.4) and another schedule (stage 2) come later. */
+/** The best schedule of a result, one week at a time (steps 1.2–1.4).
+ *  Choosing another schedule comes in stage 2. */
 export function ScheduleView({ result }: Props) {
   const { problem, layout, schedules } = result
   const best = schedules[0]
+  // Tabs keep their value as text; "0" is the first week
+  const [week, setWeek] = useState('0')
 
   // Built again only when another file is opened
   const index = useMemo(
@@ -29,16 +32,35 @@ export function ScheduleView({ result }: Props) {
   }
 
   return (
-    <Stack gap="xl">
+    <Stack>
       <Legend />
-      {layout.weeks.map((week, w) => (
-        <Stack key={week.start} gap="xs">
-          <Title order={2} size="h4">
-            שבוע {w + 1} · {formatDate(week.start)} – {formatDate(week.end)}
-          </Title>
-          <WeekTable week={week} kinds={layout.kinds} index={index} names={names} />
-        </Stack>
-      ))}
+      {/* keepMounted off: only the week on screen is drawn */}
+      <Tabs value={week} onChange={(value) => setWeek(value ?? '0')} keepMounted={false}>
+        <Tabs.List>
+          {layout.weeks.map((w, i) => (
+            <Tabs.Tab key={w.start} value={String(i)}>
+              <Text size="sm" fw={600}>
+                שבוע {i + 1}
+              </Text>
+              <Text size="xs" c="dimmed">
+                {formatDayMonth(w.start)} – {formatDayMonth(w.end)}
+              </Text>
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+
+        {layout.weeks.map((w, i) => (
+          <Tabs.Panel key={w.start} value={String(i)} pt="md">
+            <Stack gap="sm">
+              <Title order={2} size="h4">
+                שבוע {i + 1} · {formatDate(w.start)} – {formatDate(w.end)}
+              </Title>
+              <WeekTable week={w} kinds={layout.kinds} index={index} names={names} />
+              <WeekSummary summary={best.weeks[i]} names={names} />
+            </Stack>
+          </Tabs.Panel>
+        ))}
+      </Tabs>
     </Stack>
   )
 }

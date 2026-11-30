@@ -1,6 +1,6 @@
 // Display choices that belong to the app, not the contract (CONTRACT.md,
 // "What an app computes itself"): dates and statuses in Hebrew.
-import type { Run } from '@schedule-search/shared'
+import type { Run, WeekSummary } from '@schedule-search/shared'
 
 const dateFormat = new Intl.DateTimeFormat('he-IL', {
   day: 'numeric',
@@ -16,10 +16,25 @@ export function formatDate(isoDate: string): string {
   return dateFormat.format(new Date(Date.UTC(year, month - 1, day)))
 }
 
+/** "2026-12-06" → "6.12", for a table's header and a week's tab */
+export function formatDayMonth(isoDate: string): string {
+  const [, month, day] = isoDate.split('-').map(Number)
+  return `${day}.${month}`
+}
+
 export const statusText: Record<Run['status'], string> = {
   found: 'נמצא סידור',
   noSchedule: 'אין סידור אפשרי',
   limitReached: 'החיפוש נעצר לפני שנמצא סידור',
   checked: 'סידור ידני שנבדק',
   inputError: 'יש שגיאות בקלט',
+}
+
+/** "17 משמרות · 13 מלאות · 4 מתחת לרצוי": a part that is 0 is left out, as
+ *  in the console */
+export function weekLine({ shifts, full, belowWanted, belowMin }: WeekSummary): string {
+  const parts = [`${shifts} משמרות`, `${full} מלאות`]
+  if (belowWanted > 0) parts.push(`${belowWanted} מתחת לרצוי`)
+  if (belowMin > 0) parts.push(`${belowMin} מתחת למינימום`)
+  return parts.join(' · ')
 }

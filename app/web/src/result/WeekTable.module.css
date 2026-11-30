@@ -25,3 +25,10 @@
 .star {
   margin-inline-start: 2px;
 }
+
+/* A list shown in one line: the week's shifts per employee */
+.inline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

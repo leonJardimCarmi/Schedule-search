@@ -1,5 +1,6 @@
 import { Table, Text } from '@mantine/core'
 import type { Kind, LayoutWeek } from '@schedule-search/shared'
+import { formatDayMonth } from './format.ts'
 import type { ScheduleIndex } from './scheduleIndex.ts'
 import { ShiftCell } from './ShiftCell.tsx'
 import classes from './WeekTable.module.css'
@@ -27,7 +28,7 @@ export function WeekTable({ week, kinds, index, names }: Props) {
                 {dayNames[d]}
               </Text>
               <Text size="xs" c="dimmed">
-                {dayMonth(day.date)}
+                {formatDayMonth(day.date)}
               </Text>
             </Table.Th>
           ))}
@@ -56,10 +57,4 @@ export function WeekTable({ week, kinds, index, names }: Props) {
       </Table.Tbody>
     </Table>
   )
-}
-
-// "2026-12-06" → "6.12"
-function dayMonth(isoDate: string): string {
-  const [, month, day] = isoDate.split('-').map(Number)
-  return `${day}.${month}`
 }
