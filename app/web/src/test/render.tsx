@@ -1,16 +1,24 @@
 // render() for tests: the component inside the same providers as the real
 // app (right to left, our theme), so tests see what the user sees.
-import { DirectionProvider, MantineProvider } from '@mantine/core'
 import { render as testingLibraryRender } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { theme } from '../theme.ts'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { OpenedResultProvider } from '../load/OpenedResultProvider.tsx'
+import { routes } from '../routes.ts'
+import { Providers } from './Providers.tsx'
 
 export function render(ui: ReactNode) {
-  return testingLibraryRender(ui, {
-    wrapper: ({ children }) => (
-      <DirectionProvider initialDirection="rtl">
-        <MantineProvider theme={theme}>{children}</MantineProvider>
-      </DirectionProvider>
-    ),
-  })
+  return testingLibraryRender(ui, { wrapper: Providers })
+}
+
+/** The whole app, opened at an address, as a user who typed it: the same
+ *  routes and the same open-file provider as the real app (App.tsx). */
+export function renderApp(path = '/') {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const result = render(
+    <OpenedResultProvider>
+      <RouterProvider router={router} />
+    </OpenedResultProvider>,
+  )
+  return { ...result, router }
 }

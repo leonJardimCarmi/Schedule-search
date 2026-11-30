@@ -38,7 +38,7 @@ function consoleSummaries() {
 
 describe('ScheduleView', () => {
   it('a tab per week, the first one open', () => {
-    render(<ScheduleView result={cafe} />)
+    render(<ScheduleView result={cafe} schedule={cafe.schedules[0]} />)
     const tabs = screen.getAllByRole('tab')
     expect(tabs).toHaveLength(cafe.layout!.weeks.length)
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
@@ -49,7 +49,7 @@ describe('ScheduleView', () => {
 
   it('a click on a tab shows that week', async () => {
     const user = userEvent.setup()
-    render(<ScheduleView result={cafe} />)
+    render(<ScheduleView result={cafe} schedule={cafe.schedules[0]} />)
     await user.click(screen.getByRole('tab', { name: /שבוע 3/ }))
     expect(screen.getByRole('heading', { name: /שבוע 3 · 13\.12\.2026/ })).toBeInTheDocument()
   })
@@ -58,7 +58,7 @@ describe('ScheduleView', () => {
     'week %i: the same summary as the console',
     async (number, expected) => {
       const user = userEvent.setup()
-      render(<ScheduleView result={cafe} />)
+      render(<ScheduleView result={cafe} schedule={cafe.schedules[0]} />)
       await user.click(screen.getByRole('tab', { name: new RegExp(`שבוע ${number}`) }))
       const summary = screen.getByLabelText('סיכום השבוע')
 

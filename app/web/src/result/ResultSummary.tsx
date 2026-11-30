@@ -3,20 +3,17 @@ import type { ScheduleSearchResult } from '@schedule-search/shared'
 import { formatDate, statusText } from './format.ts'
 
 interface Props {
-  fileName: string
   result: ScheduleSearchResult
 }
 
-/** What is in the file, in one card. The weekly table replaces most of it in step 1.2. */
-export function ResultSummary({ fileName, result }: Props) {
+/** What is in the file, in one card. The file's name is in the header (A10). */
+export function ResultSummary({ result }: Props) {
   const { run, problem, schedules } = result
   return (
     <Card withBorder>
       <Stack gap="xs">
         <Group justify="space-between">
-          <Text fw={700}>
-            <bdi>{fileName}</bdi>
-          </Text>
+          <Text fw={700}>מה יש בקובץ</Text>
           <Badge color={run.status === 'found' ? 'green' : 'orange'}>{statusText[run.status]}</Badge>
         </Group>
         {problem && (
