@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { BUILT_IN_NAME, loadBuiltInExample } from './load/builtInExample.ts'
 import { LoadError } from './load/LoadError.tsx'
 import { ResultSummary } from './result/ResultSummary.tsx'
+import { ScheduleView } from './result/ScheduleView.tsx'
 
 /** A file that was read, and what the check found in it. */
 interface Opened {
@@ -33,7 +34,7 @@ export default function App() {
   }
 
   return (
-    <Container size="md" py="xl">
+    <Container size="xl" py="xl">
       <Stack>
         <Group justify="space-between">
           <Title order={1}>סידור משמרות</Title>
@@ -56,7 +57,10 @@ export default function App() {
             <Text>טוען את הדוגמה…</Text>
           </Group>
         ) : opened.check.ok ? (
-          <ResultSummary fileName={opened.fileName} result={opened.check.result} />
+          <>
+            <ResultSummary fileName={opened.fileName} result={opened.check.result} />
+            <ScheduleView result={opened.check.result} />
+          </>
         ) : (
           <LoadError fileName={opened.fileName} problem={opened.check.problem} />
         )}

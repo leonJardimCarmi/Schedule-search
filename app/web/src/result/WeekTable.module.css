@@ -1,0 +1,19 @@
+/* The weekly table. Colors and sizes come from the theme (A5), so the
+   designer's theme changes them here too. */
+
+.table {
+  table-layout: fixed;
+}
+
+/* Days before the period starts or after it ends: always empty */
+.outside {
+  background-color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-dimmed);
+}
+
+/* The people in a cell are a list, one per line, without bullets */
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
