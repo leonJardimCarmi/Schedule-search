@@ -1,0 +1,30 @@
+import { Badge, Group, Text } from '@mantine/core'
+
+/** What the marks in the table mean, as the console's first line (D42). */
+export function Legend() {
+  return (
+    <Group gap="lg" aria-label="מקרא">
+      <Text size="sm" c="green.8" fw={600}>
+        שם ★ <Text span c="dimmed" fw={400} size="sm">ביקש את המשמרת</Text>
+      </Text>
+      <Group gap={6}>
+        <Badge size="xs" variant="light" color="gray">
+          כפולה
+        </Badge>
+        <Text size="sm" c="dimmed">חלק מכפולה</Text>
+      </Group>
+      <Group gap={6}>
+        <Badge size="sm" color="yellow" c="dark">
+          חסרים
+        </Badge>
+        <Text size="sm" c="dimmed">פחות מהרצוי</Text>
+      </Group>
+      <Group gap={6}>
+        <Badge size="sm" color="red">
+          מתחת למינימום
+        </Badge>
+        <Text size="sm" c="dimmed">משמרת שאי אפשר לאייש עד המינימום</Text>
+      </Group>
+    </Group>
+  )
+}

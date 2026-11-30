@@ -1,6 +1,7 @@
-import { Stack, Table, Text } from '@mantine/core'
+import { Table, Text } from '@mantine/core'
 import type { Kind, LayoutWeek } from '@schedule-search/shared'
 import type { ScheduleIndex } from './scheduleIndex.ts'
+import { ShiftCell } from './ShiftCell.tsx'
 import classes from './WeekTable.module.css'
 
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
@@ -47,17 +48,7 @@ export function WeekTable({ week, kinds, index, names }: Props) {
             </Table.Th>
             {week.cells[k].map((shiftIds, d) => (
               <Table.Td key={d} className={week.days[d].inPeriod ? undefined : classes.outside}>
-                {shiftIds.length > 0 && (
-                  <Stack component="ul" gap={2} className={classes.people}>
-                    {shiftIds.flatMap((id) =>
-                      index.staffOf(id).map((person) => (
-                        <li key={`${id}-${person.employee}`}>
-                          <bdi>{names.get(person.employee)}</bdi>
-                        </li>
-                      )),
-                    )}
-                  </Stack>
-                )}
+                <ShiftCell shiftIds={shiftIds} index={index} names={names} />
               </Table.Td>
             ))}
           </Table.Tr>

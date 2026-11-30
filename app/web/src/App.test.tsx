@@ -26,6 +26,13 @@ describe('App', () => {
     expect(screen.getByText(/5 סידורים בקובץ/)).toBeInTheDocument()
   })
 
+  it('explains the marks of the table in a legend (1.3)', async () => {
+    render(<App />)
+    const legend = await screen.findByLabelText('מקרא')
+    expect(legend).toHaveTextContent('ביקש את המשמרת')
+    expect(legend).toHaveTextContent('מתחת למינימום')
+  })
+
   it('opens another result file from the computer', async () => {
     render(<App />)
     await screen.findByText('cafe_december.result.json')

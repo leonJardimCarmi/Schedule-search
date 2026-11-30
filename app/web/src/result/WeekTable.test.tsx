@@ -1,5 +1,6 @@
-// The central check of stage 1 (APP_PLAN): the web table puts the same people
-// in the same cells as the console's weekly table, for every week of the café.
+// The central check of stage 1 (APP_PLAN): the web table puts the same people,
+// with the same marks (preferred, double, missing), in the same cells as the
+// console's weekly table, for every week of the café.
 import { screen, within } from '@testing-library/react'
 import { checkResult, type ScheduleSearchResult } from '@schedule-search/shared'
 import { describe, expect, it } from 'vitest'
@@ -14,8 +15,8 @@ type Cells = string[][][] // [row][day] → the names in that cell
 
 /** Reads the console's tables: the day columns start where "Sun 29/11"
  *  and the others start in the header line, and each row of the table is the
- *  lines between two dashed lines. Markers (*, D, ! -1) are left out: they
- *  are step 1.3. */
+ *  lines between two dashed lines. A cell's lines are kept as printed:
+ *  "Orly*", "Hen D", "! -1", "!! -1", "-". */
 function parseConsoleGrid(text: string): Cells[] {
   const weeks: Cells[] = []
   const lines = text.split('\n')
@@ -31,7 +32,7 @@ function parseConsoleGrid(text: string): Cells[] {
       for (; i < lines.length && !lines[i].startsWith('---'); i++) {
         for (let d = 0; d < 7; d++) {
           const text = lines[i].slice(starts[d], d < 6 ? starts[d + 1] : undefined).trim()
-          if (text && !text.startsWith('!')) row[d].push(text.replace(/( D)?\*?( D)?$/, ''))
+          if (text) row[d].push(text)
         }
       }
       week.push(row)
@@ -42,12 +43,24 @@ function parseConsoleGrid(text: string): Cells[] {
   return weeks
 }
 
+/** One line of a web cell, written the way the console writes it. */
+function asConsoleLine(li: HTMLElement): string {
+  const text = li.textContent ?? ''
+  const missing = text.match(/^חסר(?:ים)? (\d+)/)
+  if (missing) return (text.includes('מתחת למינימום') ? '!! -' : '! -') + missing[1]
+  if (text === '—') return '-'
+  const name = li.querySelector('bdi')?.textContent ?? ''
+  const preferred = within(li).queryByRole('img', { name: 'מעדיף' }) ? '*' : ''
+  const double = within(li).queryByText('כפולה') ? ' D' : ''
+  return name + preferred + double
+}
+
 function webCells(): Cells {
   const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1) // after the header
   return rows.map((row) =>
     within(row)
       .getAllByRole('cell')
-      .map((cell) => within(cell).queryAllByRole('listitem').map((li) => li.textContent ?? '')),
+      .map((cell) => within(cell).queryAllByRole('listitem').map(asConsoleLine)),
   )
 }
 
@@ -67,7 +80,7 @@ describe('WeekTable, against the console (D42, D44)', () => {
   })
 
   it.each(layout.weeks.map((week, w) => [w + 1, week] as const))(
-    'week %i: the same people in the same cells',
+    'week %i: the same people and marks in the same cells',
     (number, week) => {
       render(<WeekTable week={week} kinds={layout.kinds} index={index} names={names} />)
       expect(webCells()).toEqual(expected[number - 1])

@@ -2,6 +2,7 @@ import { Alert, Stack, Title } from '@mantine/core'
 import type { ScheduleSearchResult } from '@schedule-search/shared'
 import { useMemo } from 'react'
 import { formatDate } from './format.ts'
+import { Legend } from './Legend.tsx'
 import { indexSchedule } from './scheduleIndex.ts'
 import { shortNames } from './shortNames.ts'
 import { WeekTable } from './WeekTable.tsx'
@@ -29,6 +30,7 @@ export function ScheduleView({ result }: Props) {
 
   return (
     <Stack gap="xl">
+      <Legend />
       {layout.weeks.map((week, w) => (
         <Stack key={week.start} gap="xs">
           <Title order={2} size="h4">
