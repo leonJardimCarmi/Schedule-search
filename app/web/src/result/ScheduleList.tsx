@@ -5,11 +5,13 @@ import { assignmentsText, scoreText, versusBest } from './format.ts'
 
 interface Props {
   result: ScheduleSearchResult
+  /** The schedule chosen for use, when the manager chose one (A11) */
+  chosenRank?: number
 }
 
 /** Every schedule of a result next to the others (A10, step 2.2), as the
  *  console's score line and "Other good schedules" (D39). */
-export function ScheduleList({ result }: Props) {
+export function ScheduleList({ result, chosenRank }: Props) {
   const { schedules, run } = result
   const best = schedules[0]
   if (!best) return <Text>אין סידורים בקובץ הזה.</Text>
@@ -50,6 +52,11 @@ export function ScheduleList({ result }: Props) {
                   {schedule.rank === 1 && (
                     <Badge size="sm" variant="light">
                       הטוב ביותר
+                    </Badge>
+                  )}
+                  {schedule.rank === chosenRank && (
+                    <Badge size="sm" variant="light" color="green">
+                      בשימוש
                     </Badge>
                   )}
                 </Group>

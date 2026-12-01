@@ -4,8 +4,11 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
-// Remove what one test rendered before the next one starts
-afterEach(() => cleanup())
+// Remove what one test rendered, and what it saved, before the next one starts
+afterEach(() => {
+  cleanup()
+  window.localStorage.clear()
+})
 
 // jsdom has no layout engine; Mantine asks for these, so they are stubbed
 const { getComputedStyle } = window

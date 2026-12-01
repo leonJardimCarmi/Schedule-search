@@ -92,7 +92,7 @@ describe('the weekly table marks the changes', () => {
   const layout = cafe.layout!
 
   it.each(cafe.schedules.map((s) => [s.rank] as const))(
-    'café schedule %i: the changed cells, and a "נכנס" per person who entered',
+    'café schedule %i: the changed cells, and an "entered" tag per person who entered',
     (rank) => {
       const schedule = cafe.schedules[rank - 1]
       const index = indexSchedule(cafe.problem!, schedule)

@@ -1,5 +1,6 @@
 // The result file that is open, shared by every page (a React context):
-// the header opens a file, and the pages show it.
+// the header opens a file, and the pages show it. Also the schedule chosen
+// for use in that file (A10, A11).
 import type { ResultCheck } from '@schedule-search/shared'
 import { createContext, useContext } from 'react'
 
@@ -13,6 +14,12 @@ export interface OpenedResult {
   /** null until the first file is ready */
   opened: Opened | null
   openFile: (file: File) => Promise<void>
+  /** The rank of the schedule chosen for use; 1 (the best) until one is
+   *  chosen, or when the saved one is not in this file */
+  chosenRank: number
+  /** Whether the manager chose it, or it is the best one by default */
+  chosenByManager: boolean
+  choose: (rank: number) => void
 }
 
 export const OpenedResultContext = createContext<OpenedResult | null>(null)
