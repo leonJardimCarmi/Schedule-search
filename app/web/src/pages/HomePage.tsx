@@ -4,6 +4,7 @@ import { useOpenedResult } from '../load/openedResult.ts'
 import { RequireResult } from '../load/RequireResult.tsx'
 import { ResultSummary } from '../result/ResultSummary.tsx'
 import { ScheduleView } from '../result/ScheduleView.tsx'
+import { Shortages } from '../result/Shortages.tsx'
 
 /** The main page: the schedule chosen for use (A10, A11), the best one
  *  until the manager chooses another on its page. */
@@ -16,6 +17,7 @@ export function HomePage() {
         return (
           <Stack>
             <ResultSummary result={result} />
+            <Shortages result={result} />
             {schedule && (
               <>
                 <Group justify="space-between" align="baseline">

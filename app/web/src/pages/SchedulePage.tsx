@@ -5,6 +5,7 @@ import { RequireResult } from '../load/RequireResult.tsx'
 import { ChangesFromBest } from '../result/ChangesFromBest.tsx'
 import { ScheduleView } from '../result/ScheduleView.tsx'
 import { ScoreBreakdown } from '../result/ScoreBreakdown.tsx'
+import { Shortages } from '../result/Shortages.tsx'
 
 /** One schedule, in full (A10): /schedules/3 is the schedule with rank 3.
  *  "Use this schedule" chooses it for the main page (A11), and goes there. */
@@ -41,6 +42,7 @@ export function SchedulePage() {
                   )}
                 </Group>
                 <ScoreBreakdown schedule={schedule} />
+                <Shortages result={result} />
                 {result.problem && <ChangesFromBest problem={result.problem} schedule={schedule} />}
                 <ScheduleView result={result} schedule={schedule} />
               </>
