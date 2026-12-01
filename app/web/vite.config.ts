@@ -12,6 +12,24 @@ export default defineConfig({
       allow: [searchForWorkspaceRoot(process.cwd()), '../../contract'],
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // The libraries in their own files (step 2.7): no file over Vite's
+        // 500 KB, and a change to our code downloads only our small file,
+        // while the browser keeps the libraries it already has. A higher
+        // priority wins when a module matches two groups.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'mantine', test: /node_modules[\\/]@mantine[\\/]/, priority: 20 },
+            { name: 'router', test: /node_modules[\\/]react-router[\\/]/, priority: 20 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
   // Vitest (step 0.5): components run in jsdom, a browser simulated in Node
   test: {
     environment: 'jsdom',
