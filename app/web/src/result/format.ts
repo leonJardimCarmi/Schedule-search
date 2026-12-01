@@ -46,3 +46,20 @@ export function formatHours(minutes: number): string {
   const rest = minutes % 60
   return rest === 0 ? String(hours) : `${hours}:${String(rest).padStart(2, '0')}`
 }
+
+/** A score in words: "בינוני 4 · רך 585". Lower is better, medium first (D29). */
+export function scoreText({ medium, soft }: { medium: number; soft: number }): string {
+  return `בינוני ${medium} · רך ${soft}`
+}
+
+/** How a schedule's score compares with the best one: "+12" (soft), or the
+ *  medium difference first when that is not equal. The console prints the
+ *  soft difference only when the medium parts are equal (D29); then the
+ *  medium part decides, so the app says so instead of saying nothing. */
+export function versusBest(
+  score: { medium: number; soft: number },
+  best: { medium: number; soft: number },
+): string {
+  if (score.medium !== best.medium) return `בינוני +${score.medium - best.medium}`
+  return `+${score.soft - best.soft}`
+}

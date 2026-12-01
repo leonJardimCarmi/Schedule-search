@@ -1,7 +1,8 @@
-# Checks the app (app/) on every push and pull request that touches it or
-# the contract it reads (APP_PLAN step 0.6). The engine has its own workflow,
-# build.yml. Results: the "Actions" tab on GitHub, and a check mark or a
-# cross next to each commit.
+# Checks the app (app/) on every push and pull request that touches it,
+# the contract it reads, or the engine's golden output its tests compare
+# with (APP_PLAN step 0.6). The engine has its own workflow, build.yml.
+# Results: the "Actions" tab on GitHub, and a check mark or a cross next
+# to each commit.
 name: app
 
 on:
@@ -9,11 +10,15 @@ on:
     paths:
       - 'app/**'
       - 'contract/**'
+      # The app's tests compare with the engine's golden console output (A9)
+      - 'tests/golden/expected/**'
       - '.github/workflows/app.yml'
   pull_request:
     paths:
       - 'app/**'
       - 'contract/**'
+      # The app's tests compare with the engine's golden console output (A9)
+      - 'tests/golden/expected/**'
       - '.github/workflows/app.yml'
 
 jobs:

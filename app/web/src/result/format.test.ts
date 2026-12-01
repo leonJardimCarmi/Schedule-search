@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDayMonth, formatHours } from './format.ts'
+import { formatDate, formatDayMonth, formatHours, scoreText, versusBest } from './format.ts'
 
 describe('formatDate', () => {
   it('writes a contract date the Israeli way', () => {
@@ -28,5 +28,20 @@ describe('formatHours', () => {
   it('keeps the minutes, which the console drops', () => {
     expect(formatHours(5670)).toBe('94:30')
     expect(formatHours(65)).toBe('1:05')
+  })
+})
+
+describe('scores', () => {
+  it('a score in words, medium first', () => {
+    expect(scoreText({ medium: 4, soft: 585 })).toBe('בינוני 4 · רך 585')
+  })
+
+  it('the soft difference when the medium parts are equal', () => {
+    expect(versusBest({ medium: 4, soft: 597 }, { medium: 4, soft: 585 })).toBe('+12')
+    expect(versusBest({ medium: 4, soft: 585 }, { medium: 4, soft: 585 })).toBe('+0')
+  })
+
+  it('the medium difference when it decides', () => {
+    expect(versusBest({ medium: 5, soft: 500 }, { medium: 4, soft: 585 })).toBe('בינוני +1')
   })
 })
