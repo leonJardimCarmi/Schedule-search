@@ -1,11 +1,9 @@
 import { Table, Text } from '@mantine/core'
 import type { Kind, LayoutWeek } from '@schedule-search/shared'
-import { formatDayMonth } from './format.ts'
+import { dayName, formatDayMonth } from './format.ts'
 import type { ScheduleIndex } from './scheduleIndex.ts'
 import { ShiftCell } from './ShiftCell.tsx'
 import classes from './WeekTable.module.css'
-
-const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
 interface Props {
   week: LayoutWeek
@@ -22,10 +20,10 @@ export function WeekTable({ week, kinds, index, names }: Props) {
       <Table.Thead>
         <Table.Tr>
           <Table.Th />
-          {week.days.map((day, d) => (
+          {week.days.map((day) => (
             <Table.Th key={day.date} className={day.inPeriod ? undefined : classes.outside}>
               <Text fw={700} size="sm">
-                {dayNames[d]}
+                {dayName(day.date)}
               </Text>
               <Text size="xs" c="dimmed">
                 {formatDayMonth(day.date)}
@@ -48,7 +46,16 @@ export function WeekTable({ week, kinds, index, names }: Props) {
               )}
             </Table.Th>
             {week.cells[k].map((shiftIds, d) => (
-              <Table.Td key={d} className={week.days[d].inPeriod ? undefined : classes.outside}>
+              <Table.Td
+                key={d}
+                className={
+                  !week.days[d].inPeriod
+                    ? classes.outside
+                    : shiftIds.some(index.changed)
+                      ? classes.changed
+                      : undefined
+                }
+              >
                 <ShiftCell shiftIds={shiftIds} index={index} names={names} />
               </Table.Td>
             ))}

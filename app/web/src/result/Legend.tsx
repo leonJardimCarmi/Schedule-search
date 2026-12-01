@@ -1,7 +1,12 @@
 import { Badge, Group, Text } from '@mantine/core'
 
+interface Props {
+  /** A schedule other than the best: also explain the changes (step 2.4) */
+  showChanges?: boolean
+}
+
 /** What the marks in the table mean, as the console's first line (D42). */
-export function Legend() {
+export function Legend({ showChanges = false }: Props) {
   return (
     <Group gap="lg" aria-label="מקרא">
       <Text size="sm" c="green.8" fw={600}>
@@ -25,6 +30,14 @@ export function Legend() {
         </Badge>
         <Text size="sm" c="dimmed">משמרת שאי אפשר לאייש עד המינימום</Text>
       </Group>
+      {showChanges && (
+        <Group gap={6}>
+          <Badge size="xs" variant="light" color="blue">
+            נכנס
+          </Badge>
+          <Text size="sm" c="dimmed">לא נמצא במשמרת הזו בסידור 1 (התא צבוע)</Text>
+        </Group>
+      )}
     </Group>
   )
 }

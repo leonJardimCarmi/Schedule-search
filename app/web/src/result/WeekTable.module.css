@@ -11,6 +11,12 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* A cell that differs from the best schedule (step 2.4); the people who
+   entered are also marked in words, so it does not rely on color alone */
+.changed {
+  background-color: var(--mantine-color-blue-0);
+}
+
 /* The people in a cell are a list, one per line, without bullets */
 .people {
   list-style: none;

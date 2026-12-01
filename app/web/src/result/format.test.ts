@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDayMonth, formatHours, scoreText, versusBest } from './format.ts'
+import {
+  assignmentsText,
+  dayName,
+  formatDate,
+  formatDayMonth,
+  formatHours,
+  inText,
+  scoreText,
+  shiftsText,
+  versusBest,
+} from './format.ts'
 
 describe('formatDate', () => {
   it('writes a contract date the Israeli way', () => {
@@ -43,5 +53,31 @@ describe('scores', () => {
 
   it('the medium difference when it decides', () => {
     expect(versusBest({ medium: 5, soft: 500 }, { medium: 4, soft: 585 })).toBe('בינוני +1')
+  })
+})
+
+describe('assignmentsText', () => {
+  it('one, in Hebrew order', () => {
+    expect(assignmentsText(1)).toBe('שיבוץ אחד')
+  })
+
+  it('more than one', () => {
+    expect(assignmentsText(3)).toBe('3 שיבוצים')
+  })
+})
+
+describe('dayName', () => {
+  it('the day of the week of a contract date', () => {
+    expect(dayName('2026-12-06')).toBe('ראשון')
+    expect(dayName('2026-12-12')).toBe('שבת')
+  })
+})
+
+describe('Hebrew counts', () => {
+  it('"in", with a maqaf only before a number', () => {
+    expect(inText(assignmentsText(3))).toBe('ב־3 שיבוצים')
+    expect(inText(assignmentsText(1))).toBe('בשיבוץ אחד')
+    expect(inText(shiftsText(1))).toBe('במשמרת אחת')
+    expect(inText(shiftsText(4))).toBe('ב־4 משמרות')
   })
 })

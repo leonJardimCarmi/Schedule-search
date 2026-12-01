@@ -89,6 +89,13 @@ describe('ScheduleList', () => {
     )
   })
 
+  it('"one assignment" in Hebrew, not "1 assignments" (the example week, --min-diff 1)', () => {
+    renderList(week)
+    expect(screen.getByText(/החיפוש בדק את כל האפשרויות/)).toHaveTextContent(
+      'שונים זה מזה בלפחות שיבוץ אחד.',
+    )
+  })
+
   it('says when the best schedule is proven best', () => {
     renderList({ ...cafe, run: { ...cafe.run, complete: true } })
     expect(screen.getByText(/החיפוש בדק את כל האפשרויות/)).toBeInTheDocument()

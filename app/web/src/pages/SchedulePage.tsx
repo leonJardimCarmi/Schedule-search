@@ -1,10 +1,12 @@
 import { Alert, Anchor, Stack, Title } from '@mantine/core'
 import { Link, useParams } from 'react-router'
 import { RequireResult } from '../load/RequireResult.tsx'
+import { ChangesFromBest } from '../result/ChangesFromBest.tsx'
 import { ScheduleView } from '../result/ScheduleView.tsx'
+import { ScoreBreakdown } from '../result/ScoreBreakdown.tsx'
 
 /** One schedule, in full (A10): /schedules/3 is the schedule with rank 3.
- *  The score, the differences and "use this schedule" come in 2.3–2.5. */
+ *  "Use this schedule" comes in 2.5. */
 export function SchedulePage() {
   const { rank } = useParams()
   return (
@@ -19,6 +21,8 @@ export function SchedulePage() {
             {schedule ? (
               <>
                 <Title order={2}>סידור {schedule.rank}</Title>
+                <ScoreBreakdown schedule={schedule} />
+                {result.problem && <ChangesFromBest problem={result.problem} schedule={schedule} />}
                 <ScheduleView result={result} schedule={schedule} />
               </>
             ) : (

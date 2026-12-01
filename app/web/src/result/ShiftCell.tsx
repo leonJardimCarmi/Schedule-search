@@ -10,7 +10,9 @@ interface Props {
 
 /** The inside of one cell, like the console's (D42, D45): a person per line
  *  with their marks, then how many people are still missing. Every mark has
- *  a sign or a word next to its color, so it does not rely on color alone. */
+ *  a sign or a word next to its color, so it does not rely on color alone.
+ *  In a schedule other than the best, "נכנס" marks who is not there in the
+ *  best one (step 2.4). */
 export function ShiftCell({ shiftIds, index, names }: Props) {
   if (shiftIds.length === 0) return null
   return (
@@ -37,6 +39,11 @@ export function ShiftCell({ shiftIds, index, names }: Props) {
             {person.double && (
               <Badge size="xs" variant="light" color="gray" ms={4}>
                 כפולה
+              </Badge>
+            )}
+            {index.entered(id).has(person.employee) && (
+              <Badge size="xs" variant="light" color="blue" ms={4}>
+                נכנס
               </Badge>
             )}
           </li>

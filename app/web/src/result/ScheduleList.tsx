@@ -1,7 +1,7 @@
 import { Anchor, Badge, Group, Stack, Table, Text } from '@mantine/core'
 import type { ScheduleSearchResult } from '@schedule-search/shared'
 import { Link } from 'react-router'
-import { scoreText, versusBest } from './format.ts'
+import { assignmentsText, scoreText, versusBest } from './format.ts'
 
 interface Props {
   result: ScheduleSearchResult
@@ -22,7 +22,7 @@ export function ScheduleList({ result }: Props) {
             ? 'החיפוש בדק את כל האפשרויות: סידור 1 הוא הטוב ביותר שיש.'
             : 'החיפוש נעצר לפני הסוף: ייתכן שיש סידור טוב יותר מסידור 1.'}
           {run.options?.minDiff !== undefined &&
-            ` כל שני סידורים ברשימה שונים זה מזה בלפחות ${run.options.minDiff} שיבוצים.`}
+            ` כל שני סידורים ברשימה שונים זה מזה בלפחות ${assignmentsText(run.options.minDiff)}.`}
         </Text>
         <Text size="sm" c="dimmed">
           ציון נמוך יותר הוא טוב יותר. משווים קודם את החלק הבינוני (אנשים שחסרים מתחת למינימום), ורק

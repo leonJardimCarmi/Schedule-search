@@ -9,6 +9,14 @@ const dateFormat = new Intl.DateTimeFormat('he-IL', {
   timeZone: 'UTC',
 })
 
+const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+
+/** "2026-12-06" → "ראשון": the day of the week, read as UTC like formatDate */
+export function dayName(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  return dayNames[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]
+}
+
 /** "2026-12-02" → "2.12.2026". The contract's dates are calendar days, so
  *  they are read as UTC: no time zone can move them to another day. */
 export function formatDate(isoDate: string): string {
@@ -62,4 +70,19 @@ export function versusBest(
 ): string {
   if (score.medium !== best.medium) return `בינוני +${score.medium - best.medium}`
   return `+${score.soft - best.soft}`
+}
+
+/** "שיבוץ אחד", "3 שיבוצים": Hebrew says "one" after the noun */
+export function assignmentsText(count: number): string {
+  return count === 1 ? 'שיבוץ אחד' : `${count} שיבוצים`
+}
+
+/** "משמרת אחת", "3 משמרות" */
+export function shiftsText(count: number): string {
+  return count === 1 ? 'משמרת אחת' : `${count} משמרות`
+}
+
+/** "in": "ב־3 שיבוצים" before a number (with a maqaf), "בשיבוץ אחד" before a word */
+export function inText(text: string): string {
+  return /^\d/.test(text) ? `ב־${text}` : `ב${text}`
 }

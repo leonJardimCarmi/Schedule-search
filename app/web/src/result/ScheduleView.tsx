@@ -35,7 +35,7 @@ export function ScheduleView({ result, schedule }: Props) {
 
   return (
     <Stack>
-      <Legend />
+      <Legend showChanges={schedule.vsBest !== undefined} />
       {/* keepMounted off: only the week on screen is drawn */}
       <Tabs value={week} onChange={(value) => setWeek(value ?? '0')} keepMounted={false}>
         <Tabs.List>
