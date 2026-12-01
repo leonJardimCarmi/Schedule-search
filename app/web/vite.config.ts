@@ -6,6 +6,11 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    // The API is the server's (A13): in development the site and the server
+    // look to the browser like one address, as they will when deployed (3.5)
+    proxy: {
+      '/api': 'http://127.0.0.1:3000',
+    },
     fs: {
       // The dev server serves files from app/ only; the built-in example and
       // the schema live in contract/, next to app/ (A1)

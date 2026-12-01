@@ -3,15 +3,17 @@
   "private": true,
   "workspaces": [
     "web",
-    "shared"
+    "shared",
+    "server"
   ],
   "scripts": {
     "dev": "npm run dev --workspace web",
+    "dev:server": "npm run dev --workspace server",
     "build": "npm run build --workspace web",
-    "lint": "npm run lint --workspace web",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "generate": "npm run generate --workspace shared",
-    "generate:check": "npm run generate:check --workspace shared",
-    "typecheck": "npm run typecheck --workspace shared",
-    "test": "npm run test --workspaces --if-present"
+    "generate:check": "npm run generate:check --workspace shared"
   }
 }
