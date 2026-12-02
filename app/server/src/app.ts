@@ -1,21 +1,21 @@
-// The server's routes, built without starting to listen, so tests call them
-// with app.inject() and no network (A13). main.ts starts it for real.
+// The server's routes (A13). buildApp() makes the server without starting
+// it, so the tests can send it requests with app.inject(), with no network.
 import Fastify, { type FastifyInstance } from 'fastify'
+import type { EngineLookup } from './engine/findEngine.ts'
 
 export interface AppOptions {
-  /** Fastify's logger: on when running, off in tests */
   logger?: boolean
+  /** Where the engine is (findEngine). Without one, the server says it is missing. */
+  engine?: EngineLookup
 }
 
-export function buildApp({ logger = false }: AppOptions = {}): FastifyInstance {
-  const app = Fastify({
-    logger,
-    // A problem file is a few hundred KB at most; refuse anything far bigger
-    bodyLimit: 5 * 1024 * 1024,
-  })
+export function buildApp({ logger = false, engine = { found: false, tried: [] } }: AppOptions = {}): FastifyInstance {
+  // A problem for a month with its availability is well under 1 MB.
+  const app = Fastify({ logger, bodyLimit: 5 * 1024 * 1024 })
 
-  // Is the server up? The first route, and later also where the engine is
-  app.get('/api/health', async () => ({ status: 'ok' }))
+  // Whether the server is up, and whether it can run searches. Where the
+  // engine is stays in the server's log: a page has no need for the path.
+  app.get('/api/health', async () => ({ status: 'ok', engine: engine.found ? 'found' : 'missing' }))
 
   return app
 }

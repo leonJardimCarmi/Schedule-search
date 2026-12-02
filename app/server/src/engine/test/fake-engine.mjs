@@ -1,0 +1,54 @@
+// A stand-in for the engine in the runner's tests: it speaks the same way
+// (arguments, stdout, stderr, stdin, exit code) but does no search, so the
+// tests are fast and do not need a built engine. What it does is chosen by
+// the problem's "fake" field.
+import { readFileSync } from 'node:fs'
+
+const args = process.argv.slice(2)
+const problem = JSON.parse(readFileSync(args[0], 'utf8'))
+const event = (fields) => process.stderr.write(JSON.stringify(fields) + '\n')
+const result = { formatVersion: 1, run: { status: 'found', exitCode: 0 }, schedules: [] }
+
+switch (problem.fake) {
+  case 'echo': // what the engine was given
+    process.stdout.write(JSON.stringify({ args, problem, cwd: process.cwd() }))
+    break
+
+  case 'quick': // a search that ends by itself
+    event({ event: 'start', mode: 'best', shifts: 2, employees: 3 })
+    event({ event: 'improved', nodes: 5, ms: 0.1, score: { medium: 0, soft: 4 }, place: 0 })
+    process.stderr.write('warning: problem.json: shifts[S2]: no one can work it\n')
+    event({ event: 'done', status: 'found', nodes: 9, ms: 0.2, complete: true })
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+    break
+
+  case 'untilStop': {
+    // a search that goes on until "stop" comes on stdin
+    event({ event: 'start', mode: 'best', shifts: 2, employees: 3 })
+    let nodes = 0
+    const timer = setInterval(() => event({ event: 'tick', nodes: (nodes += 1024), ms: nodes / 100 }), 20)
+    let input = ''
+    const finish = () => {
+      clearInterval(timer)
+      event({ event: 'done', status: 'found', nodes, ms: nodes / 100, complete: false, stopped: 'request' })
+      process.stdout.write(JSON.stringify({ ...result, run: { ...result.run, stopped: 'request', heard: input } }))
+      process.exit(0)
+    }
+    process.stdin.on('data', (chunk) => {
+      input += chunk
+      if (input.includes('stop\n')) finish()
+    })
+    process.stdin.on('end', finish)
+    break
+  }
+
+  case 'crash': // something that is not JSON, and an error code
+    process.stdout.write('Segmentation fault\n')
+    process.stderr.write('fatal: something went wrong\n')
+    process.exitCode = 5
+    break
+
+  case 'silent': // nothing at all
+    process.exitCode = 3
+    break
+}

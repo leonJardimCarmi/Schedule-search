@@ -37,8 +37,16 @@ The server runs in a second window, next to it:
 
 ```powershell
 cd app
-npm run dev:server   # http://127.0.0.1:3000/api/health answers {"status":"ok"}
+npm run dev:server   # http://127.0.0.1:3000/api/health answers {"status":"ok","engine":"found"}
 ```
+
+The server runs the engine for a search. It finds the engine's program by
+itself, in the build folders, the faster Release build first:
+`out/build/x64-Release`, `out/build/x64-Debug` (Visual Studio), then
+`build/Release`, `build/Debug` and `build` (CMake). To use another one, set
+`ENGINE_PATH` (absolute, or relative to the repository). Without an engine
+the server still starts, `/api/health` says `"engine":"missing"`, and its log
+says every place it looked.
 
 In development the site sends every `/api/...` request to the server (Vite's
 proxy), so both look like one address to the browser. The server runs its
@@ -79,5 +87,10 @@ The generated file is committed, so the site runs without a generation step;
 - **web:** components are rendered in jsdom, a browser simulated in Node,
   with the same providers as the real app (`web/src/test/render.tsx`), and
   found the way a user finds them: by role and text (Testing Library)
+- **server:** the routes are called with `app.inject()`, with no network.
+  The engine runner is tested against a small fake engine
+  (`server/src/engine/test/fake-engine.mjs`) that answers the way the
+  engine does, and against the real engine when one is built (on CI, where
+  it is not built, those tests are skipped)
 - **shared:** every example in `contract/examples/` has the `formatVersion`
   the app supports, so a new version of the contract fails here first
