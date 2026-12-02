@@ -1,16 +1,19 @@
-// A stand-in for the engine in the runner's tests: it speaks the same way
+// A stand-in for the engine in the server's tests: it speaks the same way
 // (arguments, stdout, stderr, stdin, exit code) but does no search, so the
 // tests are fast and do not need a built engine. What it does is chosen by
-// the problem's "fake" field.
+// its first argument, which comes before the engine's own (fakeEngine.ts):
+//   node fake-engine.mjs quick problem.json --json - ...
 import { readFileSync } from 'node:fs'
 
-const args = process.argv.slice(2)
+const [mode, ...args] = process.argv.slice(2)
 const problem = JSON.parse(readFileSync(args[0], 'utf8'))
 const event = (fields) => process.stderr.write(JSON.stringify(fields) + '\n')
-const result = { formatVersion: 1, run: { status: 'found', exitCode: 0 }, schedules: [] }
+// A real result of the contract: the week example (contract/examples/)
+const result = JSON.parse(readFileSync(new URL('../../../../../contract/examples/example_week.result.json', import.meta.url), 'utf8'))
 
-switch (problem.fake) {
-  case 'echo': // what the engine was given
+switch (mode) {
+  case 'echo': // what the engine was given (on stderr too, for the server's tests)
+    process.stderr.write(`args ${JSON.stringify(args)}\n`)
     process.stdout.write(JSON.stringify({ args, problem, cwd: process.cwd() }))
     break
 
@@ -31,7 +34,8 @@ switch (problem.fake) {
     const finish = () => {
       clearInterval(timer)
       event({ event: 'done', status: 'found', nodes, ms: nodes / 100, complete: false, stopped: 'request' })
-      process.stdout.write(JSON.stringify({ ...result, run: { ...result.run, stopped: 'request', heard: input } }))
+      process.stderr.write(`heard ${JSON.stringify(input)}\n`)
+      process.stdout.write(JSON.stringify({ ...result, run: { ...result.run, complete: false, stopped: 'request' } }))
       process.exit(0)
     }
     process.stdin.on('data', (chunk) => {
@@ -41,6 +45,16 @@ switch (problem.fake) {
     process.stdin.on('end', finish)
     break
   }
+
+  case 'holdsStdin':
+    // like the engine on Windows: after the result, it ends only once
+    // stdin is closed (its stdin thread holds stdin at exit)
+    event({ event: 'start', mode: 'best', shifts: 2, employees: 3 })
+    event({ event: 'done', status: 'found', nodes: 9, ms: 0.2, complete: true })
+    process.stdout.write(JSON.stringify(result))
+    process.stdin.resume()
+    process.stdin.on('end', () => process.exit(0))
+    break
 
   case 'crash': // something that is not JSON, and an error code
     process.stdout.write('Segmentation fault\n')

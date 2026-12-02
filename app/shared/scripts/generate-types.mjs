@@ -1,5 +1,5 @@
 // Generates TypeScript types from the contract's JSON Schema (D55, A3).
-//   npm run generate          writes src/generated/result.ts
+//   npm run generate          writes src/generated/result.ts and problem.ts
 //   npm run generate:check    fails if that file is not what the schema gives (CI)
 // The schema in contract/ is the engine's (A2): never edit it from here.
 import { readFile, writeFile } from 'node:fs/promises'
@@ -9,7 +9,10 @@ import { compileFromFile } from 'json-schema-to-typescript'
 const contract = new URL('../../../contract/', import.meta.url)
 const generated = new URL('../src/generated/', import.meta.url)
 
-const files = [{ schema: 'result.schema.json', output: 'result.ts' }]
+const files = [
+  { schema: 'result.schema.json', output: 'result.ts' },
+  { schema: 'problem.schema.json', output: 'problem.ts' },
+]
 
 // $defs whose name would clash with something built into JavaScript
 const renames = { date: 'IsoDate' }

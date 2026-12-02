@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./problem": "./src/validateProblem.ts"
   },
   "scripts": {
     "generate": "node scripts/generate-types.mjs",

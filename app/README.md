@@ -53,7 +53,21 @@ proxy), so both look like one address to the browser. The server runs its
 TypeScript directly (Node strips the types), with no build step, and listens
 only on this computer.
 
-On Windows, if PowerShell says that running scripts is disabled, allow scripts
+### The server's API
+
+One search at a time (a second one gets 409), and the last one stays in the
+server's memory. The messages are typed in `shared/src/api.ts`; every error is
+`{ "error": "<code>", "message": "..." }`.
+
+| Request | What it does |
+|---|---|
+| `POST /api/runs` | Starts a search: `{ "problem": {...}, "options": { "timeLimit": 30 } }`. The problem is checked against `contract/problem.schema.json` first (400 with the places that do not match) |
+| `GET /api/runs/current` | Where it stands: running or finished, the last progress event |
+| `GET /api/runs/current/events` | Its progress, live, as Server-Sent Events: `progress` events (numbered, so a browser that reconnects gets only what it missed), then `end` |
+| `POST /api/runs/current/stop` | Asks the engine to stop; it ends with the best schedule so far |
+| `GET /api/runs/current/result` | The result, checked against `contract/result.schema.json` (409 while it runs, 502 if the engine gave none) |
+
+, allow scripts
 for your user once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Commands (from `app/`)
@@ -91,6 +105,7 @@ The generated file is committed, so the site runs without a generation step;
   The engine runner is tested against a small fake engine
   (`server/src/engine/test/fake-engine.mjs`) that answers the way the
   engine does, and against the real engine when one is built (on CI, where
-  it is not built, those tests are skipped)
+  it is not built, those tests are skipped). The API's tests start searches
+  with the fake engine, and read the live event stream over the network
 - **shared:** every example in `contract/examples/` has the `formatVersion`
   the app supports, so a new version of the contract fails here first

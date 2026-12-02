@@ -1,0 +1,81 @@
+// What the server and the site say to each other over /api (A13, A15).
+// These are the app's own messages, not the engine's contract, so they are
+// written here by hand; the result itself is the contract's type.
+import type { SchemaError } from './ajv.ts'
+import type { ProgressEvent } from './progress.ts'
+import type { ResultProblem } from './validate.ts'
+
+/** POST /api/runs: the problem, and what the search may do */
+export interface RunRequest {
+  problem: unknown
+  options?: RunOptions
+}
+
+export interface RunOptions {
+  /** Seconds before the search stops by itself (the engine's --time-limit) */
+  timeLimit?: number
+}
+
+/** The answer to POST /api/runs (201) */
+export interface RunStarted {
+  id: string
+}
+
+/** GET /api/runs/current */
+export interface RunStatus {
+  id: string
+  state: 'running' | 'finished'
+  /** Whether "stop" was asked for (the engine may need a moment to end) */
+  stopRequested: boolean
+  /** The last progress event, if any */
+  latest: ProgressEvent | null
+  /** Once finished: whether there is a result (GET .../result), or why not */
+  outcome?: RunOutcomeKind
+}
+
+export type RunOutcomeKind = 'result' | 'failed'
+
+/**
+ * GET /api/runs/current/events (Server-Sent Events). Each progress event is
+ * an SSE event named "progress", with its number as the SSE id, so a
+ * browser that reconnects gets only what it missed. The last one is named
+ * "end", after which the server closes the stream: the browser should then
+ * close its EventSource, or it would connect again.
+ */
+export interface RunEnd {
+  outcome: RunOutcomeKind
+}
+
+/** Why the engine gave no result that can be shown */
+export interface RunFailure {
+  /** noOutput: it wrote nothing; notJson: not a JSON; invalidResult: not a result of the contract */
+  reason: 'noOutput' | 'notJson' | 'invalidResult'
+  exitCode: number | null
+  /** What the engine wrote on stderr, apart from progress */
+  messages: string[]
+  /** invalidResult: what is wrong with it */
+  problem?: ResultProblem
+}
+
+/** Every error from /api: a code the site turns into words (A4), and English for the log */
+export interface ApiError {
+  error: ApiErrorCode
+  message: string
+  /** invalidProblem: where the problem does not match problem.schema.json */
+  errors?: SchemaError[]
+  /** engineFailed */
+  failure?: RunFailure
+}
+
+export type ApiErrorCode =
+  | 'invalidRequest' // 400: the request itself is wrong (not JSON, no problem, a bad option)
+  | 'invalidProblem' // 400: the problem does not match problem.schema.json
+  | 'notFound' // 404: no such address
+  | 'noRun' // 404: no search was started yet
+  | 'runInProgress' // 409: another search is running (one at a time, A13)
+  | 'notRunning' // 409: stop, but the search has already ended
+  | 'stillRunning' // 409: the result, but the search has not ended yet
+  | 'engineFailed' // 502: the engine ended without a result
+  | 'noEngine' // 503: the server has no engine (findEngine)
+  | 'engineDidNotStart' // 500: the engine was found but could not be started
+  | 'serverError' // 500: anything else that went wrong in the server (in its log)

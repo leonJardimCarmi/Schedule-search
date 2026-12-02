@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { checkResult, MAX_ERRORS, readResult } from './validate.ts'
+import { MAX_ERRORS } from './ajv.ts'
+import { checkResult, readResult } from './validate.ts'
 
 const examples = new URL('../../../contract/examples/', import.meta.url)
 const files = readdirSync(examples).filter((name) => name.endsWith('.result.json'))

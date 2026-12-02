@@ -97,9 +97,18 @@ export async function startEngine({
   const messages: string[] = []
   createInterface({ input: child.stderr, crlfDelay: Infinity }).on('line', (line) => {
     const event = parseProgressLine(line)
+    if (event?.event === 'done') releaseStdin()
     if (event) onProgress?.(event)
     else if (line.trim() !== '') messages.push(line.trimEnd())
   })
+
+  // After "done" the search is over, so stdin has nothing left to do, and it
+  // is closed. On Windows the engine does not end while its stdin is open:
+  // the thread that waits on it holds stdin, and the program's exit waits
+  // for that thread. The result is written, and then the engine hangs.
+  function releaseStdin() {
+    if (!child.stdin.writableEnded) child.stdin.end()
+  }
 
   const finished = new Promise<EngineOutcome>((resolve) => {
     // 'close' comes after stdout and stderr have both ended, so every line

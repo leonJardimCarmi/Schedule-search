@@ -1,25 +1,23 @@
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { existsSync, readFileSync } from 'node:fs'
 import type { ProgressEvent } from '@schedule-search/shared'
 import { describe, expect, it } from 'vitest'
 import { startEngine, type EngineCommand } from './runEngine.ts'
+import { fakeEngine, type FakeMode } from './test/fakeEngine.ts'
 
-// The fake engine is a Node script, run by the same Node that runs the tests.
-const fake: EngineCommand = {
-  file: process.execPath,
-  args: [fileURLToPath(new URL('test/fake-engine.mjs', import.meta.url))],
-}
+const weekExample: unknown = JSON.parse(
+  readFileSync(new URL('../../../../contract/examples/example_week.result.json', import.meta.url), 'utf8'),
+)
 
-async function run(problem: object, options?: string[]) {
+async function run(mode: FakeMode, problem: object = {}, options?: string[]) {
   const events: ProgressEvent[] = []
-  const engine = await startEngine({ engine: fake, problem, options, onProgress: (e) => events.push(e) })
+  const engine = await startEngine({ engine: fakeEngine(mode), problem, options, onProgress: (e) => events.push(e) })
   return { engine, events }
 }
 
 describe('running the engine', () => {
   it('gives it the problem as a file, and the options that make it talk to a server', async () => {
-    const problem = { fake: 'echo', period: { start: '2026-11-08', end: '2026-11-14' } }
-    const { engine } = await run(problem, ['--time-limit', '7'])
+    const problem = { period: { start: '2026-11-08', end: '2026-11-14' } }
+    const { engine } = await run('echo', problem, ['--time-limit', '7'])
     const outcome = await engine.finished
 
     expect(outcome.kind).toBe('result')
@@ -38,7 +36,7 @@ describe('running the engine', () => {
   })
 
   it('reads the progress events in order, and keeps the plain-text lines apart', async () => {
-    const { engine, events } = await run({ fake: 'quick' })
+    const { engine, events } = await run('quick')
     const outcome = await engine.finished
 
     expect(events.map((e) => e.event)).toEqual(['start', 'improved', 'done'])
@@ -46,7 +44,7 @@ describe('running the engine', () => {
     expect(outcome).toEqual({
       kind: 'result',
       exitCode: 0,
-      result: { formatVersion: 1, run: { status: 'found', exitCode: 0 }, schedules: [] },
+      result: weekExample,
       messages: ['warning: problem.json: shifts[S2]: no one can work it'],
     })
   })
@@ -54,8 +52,8 @@ describe('running the engine', () => {
   it('stop: writes the line stop, and the engine ends with a result', async () => {
     const events: ProgressEvent[] = []
     const engine = await startEngine({
-      engine: fake,
-      problem: { fake: 'untilStop' },
+      engine: fakeEngine('untilStop'),
+      problem: {},
       onProgress: (event) => {
         events.push(event)
         if (event.event === 'tick' && event.nodes >= 3 * 1024) engine.stop()
@@ -65,18 +63,24 @@ describe('running the engine', () => {
 
     expect(outcome.kind).toBe('result')
     if (outcome.kind !== 'result') return
-    expect(outcome.result).toMatchObject({ run: { stopped: 'request', heard: 'stop\n' } })
+    expect(outcome.result).toMatchObject({ run: { stopped: 'request' } })
+    expect(outcome.messages).toEqual(['heard "stop\\n"'])
     expect(events.at(-1)).toMatchObject({ event: 'done', stopped: 'request' })
   })
 
+  it('closes stdin after done, because on Windows the engine does not end while it is open', async () => {
+    const { engine } = await run('holdsStdin')
+    expect(await engine.finished).toMatchObject({ kind: 'result', exitCode: 0 })
+  })
+
   it('stop after the engine has ended does nothing', async () => {
-    const { engine } = await run({ fake: 'quick' })
+    const { engine } = await run('quick')
     await engine.finished
     expect(() => engine.stop()).not.toThrow()
   })
 
   it('an engine that writes something that is not JSON: no result, with its exit code and its messages', async () => {
-    const { engine } = await run({ fake: 'crash' })
+    const { engine } = await run('crash')
     expect(await engine.finished).toEqual({
       kind: 'noResult',
       reason: 'notJson',
@@ -87,19 +91,19 @@ describe('running the engine', () => {
   })
 
   it('an engine that writes nothing: no result', async () => {
-    const { engine } = await run({ fake: 'silent' })
+    const { engine } = await run('silent')
     expect(await engine.finished).toMatchObject({ kind: 'noResult', reason: 'noOutput', exitCode: 3 })
   })
 
   it('kill ends the engine at once, without a result', async () => {
-    const { engine, events } = await run({ fake: 'untilStop' })
+    const { engine, events } = await run('untilStop')
     await expect.poll(() => events.length).toBeGreaterThan(1)
     engine.kill()
     expect(await engine.finished).toMatchObject({ kind: 'noResult', reason: 'noOutput' })
   })
 
   it('runs in a folder of its own, which is removed when the engine ends', async () => {
-    const { engine } = await run({ fake: 'echo' })
+    const { engine } = await run('echo')
     const outcome = await engine.finished
     if (outcome.kind !== 'result') throw new Error('expected a result')
     const { cwd } = outcome.result as { cwd: string }
