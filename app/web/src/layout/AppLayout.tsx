@@ -5,6 +5,7 @@ import { useOpenedResult } from '../load/openedResult.ts'
 const pages = [
   { to: '/', label: 'עמוד ראשי', end: true },
   { to: '/schedules', label: 'סידורים', end: false },
+  { to: '/run', label: 'בניית סידור', end: false },
 ]
 
 /** The frame of every page (A10): one header bar with the app's name, the

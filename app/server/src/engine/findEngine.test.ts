@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_DIRS, findEngine } from './findEngine.ts'
+import { BUILD_DIRS, findEngine, isDebugBuild } from './findEngine.ts'
 
 const repoRoot = resolve('/repo')
 const at = (...parts: string[]) => join(repoRoot, ...parts)
@@ -51,5 +51,14 @@ describe('finding the engine', () => {
   it('no engine anywhere: says every place it looked', () => {
     const lookup = findEngine({ repoRoot, env: {}, platform: 'linux', isFile: only() })
     expect(lookup).toEqual({ found: false, tried: BUILD_DIRS.map((dir) => at(...dir, 'schedule_search')) })
+  })
+})
+
+describe('a Debug build', () => {
+  it('is told apart by its folder, on Windows and on Linux', () => {
+    expect(isDebugBuild('C:\\repo\\out\\build\\x64-Debug\\schedule_search.exe')).toBe(true)
+    expect(isDebugBuild('/repo/build/Debug/schedule_search')).toBe(true)
+    expect(isDebugBuild('C:\\repo\\out\\build\\x64-Release\\schedule_search.exe')).toBe(false)
+    expect(isDebugBuild('/repo/build/schedule_search')).toBe(false)
   })
 })

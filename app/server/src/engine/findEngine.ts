@@ -51,3 +51,8 @@ export function findEngine({
 function fileExists(path: string): boolean {
   return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false
 }
+
+/** Whether the program is in a Debug build folder (out/build/x64-Debug, build/Debug) */
+export function isDebugBuild(path: string): boolean {
+  return /[\\/](x64-)?Debug[\\/]/.test(path)
+}

@@ -4,10 +4,12 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
-// Remove what one test rendered, and what it saved, before the next one starts
+// Remove what one test rendered, what it saved, and what it replaced, before
+// the next one starts
 afterEach(() => {
   cleanup()
   window.localStorage.clear()
+  vi.unstubAllGlobals() // the fake server's fetch and EventSource (fakeServer.ts)
 })
 
 // jsdom has no layout engine; Mantine asks for these, so they are stubbed

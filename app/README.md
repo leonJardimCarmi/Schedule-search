@@ -53,6 +53,10 @@ proxy), so both look like one address to the browser. The server runs its
 TypeScript directly (Node strips the types), with no build step, and listens
 only on this computer.
 
+With both running, the page **בניית סידור** (`/run`) sends a problem file
+(such as `data/cafe_december.json`) to the server, shows the search while it
+runs, can stop it, and opens its result in the other pages.
+
 ### The server's API
 
 One search at a time (a second one gets 409), and the last one stays in the
@@ -107,5 +111,8 @@ The generated file is committed, so the site runs without a generation step;
   engine does, and against the real engine when one is built (on CI, where
   it is not built, those tests are skipped). The API's tests start searches
   with the fake engine, and read the live event stream over the network
+- **the run page:** `web/src/test/fakeServer.ts` stands in for the server
+  (it replaces `fetch` and `EventSource`, which jsdom does not have), so a
+  test says what each request answers and sends the progress events itself
 - **shared:** every example in `contract/examples/` has the `formatVersion`
   the app supports, so a new version of the contract fails here first

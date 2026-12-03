@@ -1,0 +1,81 @@
+// The words of the run page (A4: the app chooses its own text; the server
+// gives codes).
+import type { ProgressEvent, RunFailure, Score } from '@schedule-search/shared'
+import type { ApiRequestError } from './api.ts'
+
+/** Why a request to the server did not succeed */
+export function apiErrorText(error: ApiRequestError): string {
+  switch (error.body?.error) {
+    case undefined:
+      return 'אין חיבור לשרת. האם הוא רץ? (npm run dev:server)'
+    case 'invalidProblem':
+      return 'קובץ הבעיה לא תואם לחוזה (problem.schema.json). אלה המקומות:'
+    case 'invalidRequest':
+      return 'הבקשה לשרת לא תקינה. אולי מגבלת הזמן לא בטווח (עד שעה).'
+    case 'runInProgress':
+      return 'חיפוש אחר כבר רץ. אפשר לעצור אותו, או לחכות שייגמר.'
+    case 'noEngine':
+      return 'לשרת אין מנוע. צריך לבנות את המנוע ב־Visual Studio, או להגדיר ENGINE_PATH.'
+    case 'engineDidNotStart':
+      return 'המנוע נמצא, אבל לא הצליח לעלות. הפרטים ב־log של השרת.'
+    case 'engineFailed':
+      return failureText(error.body.failure)
+    case 'noRun':
+      return 'עוד לא התחיל חיפוש.'
+    case 'notRunning':
+      return 'החיפוש כבר הסתיים.'
+    case 'stillRunning':
+      return 'החיפוש עוד רץ.'
+    case 'notFound':
+    case 'serverError':
+      return 'משהו השתבש בשרת. הפרטים ב־log שלו.'
+  }
+}
+
+function failureText(failure: RunFailure | undefined): string {
+  switch (failure?.reason) {
+    case 'noOutput':
+      return 'המנוע הסתיים בלי תוצאה.'
+    case 'notJson':
+      return 'המנוע כתב משהו שהוא לא JSON.'
+    case 'invalidResult':
+      return 'המנוע כתב תוצאה שלא תואמת לחוזה.'
+    case undefined:
+      return 'המנוע הסתיים בלי תוצאה.'
+  }
+}
+
+/** "1,234,567" */
+export function formatNodes(nodes: number): string {
+  return nodes.toLocaleString('en-US')
+}
+
+/** Milliseconds as seconds: 2501.5 -> "2.5" */
+export function formatSeconds(ms: number): string {
+  return (ms / 1000).toFixed(1)
+}
+
+/** The best score so far: from the last new best schedule, or the last tick */
+export function bestSoFar(events: ProgressEvent[]): Score | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]
+    if (event.event === 'improved' && event.place === 0) return event.score
+    if (event.event === 'tick' && event.best) return event.best
+  }
+  return null
+}
+
+/** How the search ended, from its "done" event */
+export function doneText(done: Extract<ProgressEvent, { event: 'done' }>): string {
+  if (done.complete) return 'נבדקו כל האפשרויות: אין סידור טוב יותר'
+  switch (done.stopped) {
+    case 'time':
+      return 'נעצר במגבלת הזמן: ייתכן שיש סידור טוב יותר'
+    case 'request':
+      return 'נעצר לבקשתך: ייתכן שיש סידור טוב יותר'
+    case 'nodes':
+      return 'נעצר במגבלת הצמתים: ייתכן שיש סידור טוב יותר'
+    case undefined:
+      return 'החיפוש הסתיים'
+  }
+}
