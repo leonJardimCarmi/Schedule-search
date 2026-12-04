@@ -1,12 +1,17 @@
 // Starts the server (A13). Only on this computer (127.0.0.1): nothing outside
 // it can reach the server until users and permissions exist (stage 6).
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { buildApp } from './app.ts'
 import { findEngine, isDebugBuild } from './engine/findEngine.ts'
 import { repoRoot } from './paths.ts'
 
 const port = Number(process.env.PORT ?? 3000)
 const engine = findEngine({ repoRoot })
-const app = buildApp({ logger: true, engine })
+// The built site, when there is one (npm run build). Its index.html is the sign.
+const dist = join(repoRoot, 'app', 'web', 'dist')
+const webRoot = existsSync(join(dist, 'index.html')) ? dist : undefined
+const app = buildApp({ logger: true, engine, webRoot })
 
 // Without an engine the server still starts: opening a saved result works
 // without one. Searching will not, and the log says why.
@@ -23,6 +28,11 @@ if (engine.found) {
 
 try {
   await app.listen({ host: '127.0.0.1', port })
+  app.log.info(
+    webRoot
+      ? `the app: http://127.0.0.1:${port}`
+      : 'no built site (npm run build): only /api. In development the site is at http://localhost:5173 (npm run dev)',
+  )
 } catch (error) {
   app.log.error(error)
   process.exit(1)

@@ -1,6 +1,6 @@
 # Checks the app (app/) on every push and pull request that touches it,
-# the contract it reads, or the engine's golden output its tests compare
-# with (APP_PLAN step 0.6). The engine has its own workflow, build.yml.
+# the contract it reads, the engine's golden output its tests compare with
+# (APP_PLAN step 0.6), or the engine, which the server's tests run (A17). The engine has its own workflow, build.yml.
 # Results: the "Actions" tab on GitHub, and a check mark or a cross next
 # to each commit.
 name: app
@@ -12,6 +12,11 @@ on:
       - 'contract/**'
       # The app's tests compare with the engine's golden console output (A9)
       - 'tests/golden/expected/**'
+      # The server's tests run the engine itself (A17)
+      - 'src/**'
+      - 'include/**'
+      - 'CMakeLists.txt'
+      - 'data/*.json'
       - '.github/workflows/app.yml'
   pull_request:
     paths:
@@ -19,6 +24,11 @@ on:
       - 'contract/**'
       # The app's tests compare with the engine's golden console output (A9)
       - 'tests/golden/expected/**'
+      # The server's tests run the engine itself (A17)
+      - 'src/**'
+      - 'include/**'
+      - 'CMakeLists.txt'
+      - 'data/*.json'
       - '.github/workflows/app.yml'
 
 jobs:
@@ -54,8 +64,20 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      # The engine, for the server's tests that run it (Release, as the
+      # engine's own workflow builds it; only the program, not its tests)
+      - name: Build the engine
+        working-directory: .
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target schedule_search --parallel
+
+      # REQUIRE_ENGINE: a missing engine fails the tests here, instead of
+      # skipping the ones that need it (server/src/engine/test/realEngine.ts)
       - name: Tests
         run: npm test
+        env:
+          REQUIRE_ENGINE: '1'
 
       - name: Build
         run: npm run build

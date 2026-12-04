@@ -1,13 +1,12 @@
-// The whole way, with the real engine when one is built (as in
-// engine/realEngine.test.ts): a request, the engine, and the checked result.
+// The whole way, with the real engine when one is built
+// (engine/test/realEngine.ts): a request, the engine, and the checked result.
 import { readFileSync } from 'node:fs'
 import type { RunStatus } from '@schedule-search/shared'
 import { describe, expect, it } from 'vitest'
 import { buildApp } from '../app.ts'
-import { findEngine } from '../engine/findEngine.ts'
-import { repoRoot } from '../paths.ts'
+import { realEngine } from '../engine/test/realEngine.ts'
 
-const engine = findEngine({ repoRoot })
+const engine = realEngine()
 
 describe.skipIf(!engine.found)('the API with the real engine', () => {
   it('the week example: started, ended, and a result of the contract', async () => {

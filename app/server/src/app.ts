@@ -5,14 +5,21 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import type { EngineLookup } from './engine/findEngine.ts'
 import { createRunner } from './runs/runner.ts'
 import { runRoutes } from './runs/routes.ts'
+import { isPageRequest, sendIndex, serveWeb } from './web.ts'
 
 export interface AppOptions {
   logger?: boolean
   /** Where the engine is (findEngine). Without one, the server says it is missing. */
   engine?: EngineLookup
+  /** The built site's folder (web/dist), to serve it too (A17). Without one, only /api. */
+  webRoot?: string
 }
 
-export function buildApp({ logger = false, engine = { found: false, tried: [] } }: AppOptions = {}): FastifyInstance {
+export function buildApp({
+  logger = false,
+  engine = { found: false, tried: [] },
+  webRoot,
+}: AppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger,
     // A problem for a month with its availability is well under 1 MB.
@@ -23,9 +30,13 @@ export function buildApp({ logger = false, engine = { found: false, tried: [] } 
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   })
 
+  if (webRoot) serveWeb(app, webRoot)
+
   // Every error is an ApiError (shared/src/api.ts), also those Fastify finds
   // itself: a body that is not JSON, or does not match a route's schema.
+  // An address that is not found is a page of the site, when there is one.
   app.setNotFoundHandler((request, reply) => {
+    if (webRoot && isPageRequest(request)) return sendIndex(reply)
     const body: ApiError = { error: 'notFound', message: `no such address: ${request.method} ${request.url}` }
     return reply.code(404).send(body)
   })

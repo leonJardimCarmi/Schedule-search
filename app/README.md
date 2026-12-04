@@ -12,7 +12,7 @@ app/
 ├── package.json   the workspace root: shared scripts, and the list of workspaces
 ├── web/           the web site: React, TypeScript, Vite and Mantine
 │   └── src/theme.ts   the app's look (colors, fonts, spacing), one file for the designer
-├── server/        the server: Node and Fastify; runs the engine (from stage 3)
+├── server/        the server: Node and Fastify; the API, the built site, and the engine
 └── shared/        TypeScript types made from the contract's JSON Schema
     └── src/generated/  made by a script; do not edit by hand
 ```
@@ -20,20 +20,34 @@ app/
 The packages are npm workspaces: `web` imports `@schedule-search/shared` from
 the folder next to it, not from the internet.
 
-## Running it
+## Using it
 
-You need [Node.js](https://nodejs.org) LTS (22 or newer), which comes with npm.
+You need [Node.js](https://nodejs.org) LTS (22 or newer), which comes with
+npm, and the engine built (in Visual Studio, x64-Release: much faster than
+Debug).
 
 ```powershell
 cd app
 npm install      # once, and again after packages change
-npm run dev      # then open http://localhost:5173
+npm start        # builds the site, starts the server: http://127.0.0.1:3000
+```
+
+One program at one address: the server serves the built site (`web/dist`) and
+the API, and runs the engine. Ctrl+C stops it.
+
+## Developing it
+
+Two windows, so a change to the code shows at once:
+
+```powershell
+cd app
+npm run dev      # the site, then open http://localhost:5173
 ```
 
 `npm run dev` keeps running while you use the site, and reloads it when the
 code changes. Ctrl+C stops it.
 
-The server runs in a second window, next to it:
+The server runs in the second window:
 
 ```powershell
 cd app
@@ -78,6 +92,7 @@ for your user once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 | Command | What it does |
 |---|---|
+| `npm start` | Builds the site and starts the server, which serves both: the app in use |
 | `npm run dev` | The development server of the site |
 | `npm run dev:server` | The server, restarted on every change |
 | `npm run build` | Type-checks and builds the site into `web/dist/` |

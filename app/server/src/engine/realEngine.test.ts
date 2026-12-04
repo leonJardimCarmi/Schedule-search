@@ -1,15 +1,13 @@
-// The runner against the real engine, when one is built (findEngine). The
-// CI does not build the engine for the app's checks, so there these tests
-// are skipped; on a computer with a build they run.
+// The runner against the real engine, when one is built (test/realEngine.ts).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkResult, type ProgressEvent } from '@schedule-search/shared'
 import { describe, expect, it } from 'vitest'
 import { repoRoot } from '../paths.ts'
-import { findEngine } from './findEngine.ts'
 import { startEngine } from './runEngine.ts'
+import { realEngine } from './test/realEngine.ts'
 
-const lookup = findEngine({ repoRoot })
+const lookup = realEngine()
 const readJson = (...path: string[]): unknown => JSON.parse(readFileSync(join(repoRoot, ...path), 'utf8'))
 
 describe.skipIf(!lookup.found)('the real engine', () => {
