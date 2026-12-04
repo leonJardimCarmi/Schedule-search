@@ -1,0 +1,133 @@
+import { Alert, Button, Card, Group, Loader, NumberInput, Stack, Text } from '@mantine/core'
+import type { ScheduleSearchResult } from '@schedule-search/shared'
+import { useState } from 'react'
+import { useOpenedResult } from '../../load/openedResult.ts'
+import { periodDays } from '../../problem/draft.ts'
+import { useDraft } from '../../problem/draftContext.ts'
+import { SchemaErrorList } from '../../problem/SchemaErrorList.tsx'
+import { formatDate } from '../../result/format.ts'
+import { RunOutcomeView } from '../../run/RunOutcomeView.tsx'
+import { RunProgress } from '../../run/RunProgress.tsx'
+import { apiErrorText } from '../../run/runText.ts'
+import { useRun } from '../../run/useRun.ts'
+
+/** The engine's default (60 seconds), and the most the server allows (A15) */
+const DEFAULT_TIME_LIMIT = 60
+const MAX_TIME_LIMIT = 3600
+
+/** The tab "חיפוש" of "בניית סידור" (3.4, A16, A18): the problem being
+ *  built goes to the server, the search is shown while it runs, and its
+ *  result opens in the app's pages. */
+export function RunTab() {
+  const { showResult } = useOpenedResult()
+  const { draft, fileName } = useDraft()
+  const [timeLimit, setTimeLimit] = useState<number>(DEFAULT_TIME_LIMIT)
+  // The limit of the search this page started, for the time bar
+  const [startedLimit, setStartedLimit] = useState<number | null>(null)
+
+  const { state, start, stop, again, openOutcome } = useRun((result: ScheduleSearchResult) =>
+    showResult(resultName(fileName ?? `${draft.period.start} – ${draft.period.end}`), result),
+  )
+
+  // What is missing before a search can start
+  const missing = [
+    periodDays(draft.period) === 0 && 'תקופה',
+    draft.employees.length === 0 && 'עובדים',
+    draft.shifts.length === 0 && 'משמרות',
+  ].filter((part): part is string => part !== false)
+
+  function startSearch() {
+    setStartedLimit(timeLimit)
+    void start(draft, timeLimit)
+  }
+
+  const { phase, events, stopRequested, outcome, error } = state
+  const running = phase === 'running'
+
+  return (
+    <Stack>
+      {error && (
+        <Alert color="red" title="לא הצליח">
+          <Text>{apiErrorText(error)}</Text>
+          {error.body?.errors && <SchemaErrorList errors={error.body.errors} />}
+        </Alert>
+      )}
+
+      {phase === 'checking' && (
+        <Group>
+          <Loader size="sm" />
+          <Text>בודק אם יש חיפוש שרץ…</Text>
+        </Group>
+      )}
+
+      {(phase === 'idle' || phase === 'starting') && (
+        <Card withBorder>
+          <Stack>
+            <Text>
+              {formatDate(draft.period.start)} – {formatDate(draft.period.end)} · {draft.employees.length} עובדים ·{' '}
+              {draft.shifts.length} משמרות
+            </Text>
+            {missing.length > 0 && (
+              <Text c="dimmed">
+                חסרים עוד: {missing.join(', ')}. אפשר גם לפתוח קובץ בעיה (למשל data/cafe_december.json).
+              </Text>
+            )}
+            <NumberInput
+              label="מגבלת זמן (שניות)"
+              description="אחריה החיפוש נעצר, עם הסידור הטוב ביותר שנמצא עד אז"
+              value={timeLimit}
+              onChange={(value) => setTimeLimit(typeof value === 'number' ? value : DEFAULT_TIME_LIMIT)}
+              min={1}
+              max={MAX_TIME_LIMIT}
+              clampBehavior="strict"
+              allowDecimal={false}
+              w={260}
+            />
+            <Group>
+              <Button onClick={startSearch} disabled={missing.length > 0} loading={phase === 'starting'}>
+                התחל חיפוש
+              </Button>
+            </Group>
+          </Stack>
+        </Card>
+      )}
+
+      {(running || phase === 'finished') && (
+        <>
+          <RunProgress
+            events={events}
+            running={running}
+            stopRequested={stopRequested}
+            timeLimit={startedLimit}
+          />
+          {running && (
+            <Group>
+              <Button color="red" variant="light" onClick={() => void stop()} disabled={stopRequested}>
+                עצור
+              </Button>
+              <Text size="sm" c="dimmed">
+                החיפוש ייעצר עם הסידור הטוב ביותר שנמצא עד עכשיו
+              </Text>
+            </Group>
+          )}
+          {phase === 'finished' && outcome && (
+            <>
+              <RunOutcomeView outcome={outcome} onOpen={openOutcome} />
+              <Group>
+                <Button variant="default" onClick={again}>
+                  חיפוש חדש
+                </Button>
+              </Group>
+            </>
+          )}
+        </>
+      )}
+    </Stack>
+  )
+}
+
+/** The name the result gets in the header: the problem's file (or its period), and when */
+function resultName(problemName: string): string {
+  const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+  return `${problemName} · ${time}`
+}

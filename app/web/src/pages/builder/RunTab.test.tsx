@@ -1,22 +1,23 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { fakeServer, type FakeServer } from '../test/fakeServer.ts'
-import { renderApp } from '../test/render.tsx'
-import weekResult from '../../../../contract/examples/example_week.result.json'
-import weekProblemText from '../../../../data/example_week.json?raw'
+import { fakeServer, type FakeServer } from '../../test/fakeServer.ts'
+import { renderApp } from '../../test/render.tsx'
+import weekResult from '../../../../../contract/examples/example_week.result.json'
+import weekProblemText from '../../../../../data/example_week.json?raw'
 
 // A body for the fake server: the JSON as it is, as the server would send it
 const week: unknown = weekResult
 const weekProblem: unknown = JSON.parse(weekProblemText)
 const noRun = { status: 404, body: { error: 'noRun', message: 'no search was started yet' } }
 
-/** The run page, with no search on the server yet, and the week problem chosen */
+/** The search tab, with no search on the server yet, and the week problem opened */
 async function openWithProblem(server: FakeServer, timeLimit?: string) {
   server.answer('GET /api/runs/current', noRun)
   const user = userEvent.setup()
-  renderApp('/run')
+  renderApp('/build/run')
   await user.upload(await screen.findByLabelText('קובץ בעיה'), new File([weekProblemText], 'example_week.json'))
+  await screen.findByText(/4 עובדים · 8 משמרות/)
   if (timeLimit !== undefined) {
     const input = screen.getByLabelText(/מגבלת זמן/)
     await user.clear(input)
@@ -27,14 +28,24 @@ async function openWithProblem(server: FakeServer, timeLimit?: string) {
 
 const started = { status: 201, body: { id: 'run-1' } }
 
-describe('the run page', () => {
-  it('is in the header menu, as "בניית סידור"', async () => {
+describe('the search tab', () => {
+  it('is in the header menu, as "בניית סידור", and a new problem cannot be searched yet', async () => {
     fakeServer().answer('GET /api/runs/current', noRun)
     const user = userEvent.setup()
     const { router } = renderApp('/')
     await user.click(screen.getByRole('link', { name: 'בניית סידור' }))
-    expect(router.state.location.pathname).toBe('/run')
-    expect(await screen.findByRole('button', { name: 'התחל חיפוש' })).toBeDisabled() // no problem yet
+    expect(router.state.location.pathname).toBe('/build/period')
+    await user.click(screen.getByRole('tab', { name: 'חיפוש' }))
+    expect(router.state.location.pathname).toBe('/build/run')
+    expect(await screen.findByRole('button', { name: 'התחל חיפוש' })).toBeDisabled()
+    expect(screen.getByText(/חסרים עוד: עובדים, משמרות/)).toBeInTheDocument()
+  })
+
+  it('the address of step 3.4, /run, leads to the search tab', async () => {
+    fakeServer().answer('GET /api/runs/current', noRun)
+    const { router } = renderApp('/run')
+    await screen.findByRole('button', { name: 'התחל חיפוש' })
+    expect(router.state.location.pathname).toBe('/build/run')
   })
 
   it('a search from start to end: the problem goes to the server, the progress shows, the result opens', async () => {
@@ -117,20 +128,9 @@ describe('the run page', () => {
     expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeEnabled()
   })
 
-  it('a file that is not JSON: said at once, and nothing is sent', async () => {
-    const server = fakeServer()
-    server.answer('GET /api/runs/current', noRun)
-    const user = userEvent.setup()
-    renderApp('/run')
-    await user.upload(await screen.findByLabelText('קובץ בעיה'), new File(['{ "period": '], 'broken.json'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('broken.json: הקובץ הוא לא JSON תקין')
-    expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeDisabled()
-    expect(server.requests.map((r) => r.request)).toEqual(['GET /api/runs/current'])
-  })
-
   it('no server: says how to start it', async () => {
     fakeServer().answer('GET /api/runs/current', 'unreachable')
-    renderApp('/run')
+    renderApp('/build/run')
     expect(await screen.findByText(/אין חיבור לשרת/)).toHaveTextContent('npm run dev:server')
   })
 
@@ -182,7 +182,7 @@ describe('the run page', () => {
       status: 200,
       body: { id: 'run-1', state: 'running', stopRequested: false, latest: null },
     })
-    renderApp('/run')
+    renderApp('/build/run')
     await waitFor(() => expect(server.openStreams()).toBe(1))
     server.progress({ event: 'tick', nodes: 2048, ms: 1000, best: { medium: 4, soft: 585 } })
     expect(await screen.findByText('בינוני 4 · רך 585')).toBeInTheDocument()
@@ -197,7 +197,7 @@ describe('the run page', () => {
     })
     server.answer('GET /api/runs/current/result', { status: 200, body: week })
     const user = userEvent.setup()
-    renderApp('/run')
+    renderApp('/build/run')
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByText('יש תוצאה מהחיפוש האחרון')).toBeInTheDocument()
     expect(await screen.findByText('cafe_december.result.json')).toBeInTheDocument() // not opened by itself

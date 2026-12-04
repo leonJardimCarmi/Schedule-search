@@ -1,14 +1,18 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { OpenedResultProvider } from './load/OpenedResultProvider.tsx'
+import { DraftProvider } from './problem/DraftProvider.tsx'
 import { routes } from './routes.ts'
 
 const router = createBrowserRouter(routes)
 
-/** The open file outside the router, so it stays open from page to page. */
+/** The open file and the problem being built outside the router, so they
+ *  stay from page to page. */
 export default function App() {
   return (
     <OpenedResultProvider>
-      <RouterProvider router={router} />
+      <DraftProvider>
+        <RouterProvider router={router} />
+      </DraftProvider>
     </OpenedResultProvider>
   )
 }

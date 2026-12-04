@@ -1,11 +1,14 @@
 // The app's pages and their addresses (A10). Data mode of React Router:
 // the routes live here, outside the components, so a test can open any
 // address with createMemoryRouter and the app with createBrowserRouter.
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
+import { createElement } from 'react'
 import { AppLayout } from './layout/AppLayout.tsx'
+import { BuildLayout } from './pages/builder/BuildLayout.tsx'
+import { PeriodTab } from './pages/builder/PeriodTab.tsx'
+import { RunTab } from './pages/builder/RunTab.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
-import { RunPage } from './pages/RunPage.tsx'
 import { SchedulePage } from './pages/SchedulePage.tsx'
 import { SchedulesPage } from './pages/SchedulesPage.tsx'
 
@@ -17,7 +20,18 @@ export const routes: RouteObject[] = [
       { index: true, Component: HomePage },
       { path: 'schedules', Component: SchedulesPage },
       { path: 'schedules/:rank', Component: SchedulePage },
-      { path: 'run', Component: RunPage },
+      {
+        // "בניית סידור" (stage 4, A18): a tab per address
+        path: 'build',
+        Component: BuildLayout,
+        children: [
+          { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
+          { path: 'period', Component: PeriodTab },
+          { path: 'run', Component: RunTab },
+        ],
+      },
+      // The address of step 3.4, before the page had tabs
+      { path: 'run', element: createElement(Navigate, { to: '/build/run', replace: true }) },
       { path: '*', Component: NotFoundPage },
     ],
   },

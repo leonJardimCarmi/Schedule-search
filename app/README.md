@@ -67,9 +67,11 @@ proxy), so both look like one address to the browser. The server runs its
 TypeScript directly (Node strips the types), with no build step, and listens
 only on this computer.
 
-With both running, the page **בניית סידור** (`/run`) sends a problem file
-(such as `data/cafe_december.json`) to the server, shows the search while it
-runs, can stop it, and opens its result in the other pages.
+The page **בניית סידור** (`/build`) builds a problem in tabs (more come in
+stage 4), keeps it in the browser, opens and saves problem files (such as
+`data/cafe_december.json`), and in its tab **חיפוש** sends it to the
+server, shows the search while it runs, can stop it, and opens its result in
+the other pages.
 
 ### The server's API
 
