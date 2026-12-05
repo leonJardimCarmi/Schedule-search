@@ -5,8 +5,10 @@ import { Navigate, type RouteObject } from 'react-router'
 import { createElement } from 'react'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
+import { EmployeesTab } from './pages/builder/EmployeesTab.tsx'
 import { PeriodTab } from './pages/builder/PeriodTab.tsx'
 import { RunTab } from './pages/builder/RunTab.tsx'
+import { ShiftsTab } from './pages/builder/ShiftsTab.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SchedulePage } from './pages/SchedulePage.tsx'
@@ -27,6 +29,8 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
           { path: 'period', Component: PeriodTab },
+          { path: 'employees', Component: EmployeesTab },
+          { path: 'shifts', Component: ShiftsTab },
           { path: 'run', Component: RunTab },
         ],
       },

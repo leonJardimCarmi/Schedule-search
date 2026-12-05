@@ -6,9 +6,11 @@ import { downloadProblem, problemFileName, readProblemFile, type OpenedProblem }
 import { SchemaErrorList } from '../../problem/SchemaErrorList.tsx'
 
 /** The tabs of "בניית סידור", each its own address (/build/period, ...), so
- *  a link or a refresh opens the same tab (A18). More come in 4.2-4.5. */
-export const buildTabs = [
+ *  a link or a refresh opens the same tab (A18). More come in 4.4-4.5. */
+const buildTabs = [
   { path: 'period', label: 'תקופה' },
+  { path: 'employees', label: 'עובדים' },
+  { path: 'shifts', label: 'משמרות' },
   { path: 'run', label: 'חיפוש' },
 ]
 

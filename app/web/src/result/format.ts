@@ -9,7 +9,7 @@ const dateFormat = new Intl.DateTimeFormat('he-IL', {
   timeZone: 'UTC',
 })
 
-const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
+export const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
 /** "2026-12-06" → "ראשון": the day of the week, read as UTC like formatDate */
 export function dayName(isoDate: string): string {
