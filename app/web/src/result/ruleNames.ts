@@ -3,7 +3,7 @@
 // description only for a rule it does not know yet (CONTRACT.md, schedules).
 // What each rule counts: DECISIONS D30–D38 and D49.
 
-const ruleNames: Record<string, string> = {
+export const ruleNames: Record<string, string> = {
   'below-min': 'אנשים שחסרים מתחת למינימום',
   'below-wanted': 'אנשים שחסרים מתחת לרצוי',
   double: 'כפולות',

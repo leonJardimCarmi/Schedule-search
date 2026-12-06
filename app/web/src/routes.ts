@@ -8,6 +8,7 @@ import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
 import { EmployeesTab } from './pages/builder/EmployeesTab.tsx'
 import { PeriodTab } from './pages/builder/PeriodTab.tsx'
+import { RulesTab } from './pages/builder/RulesTab.tsx'
 import { RunTab } from './pages/builder/RunTab.tsx'
 import { ShiftsTab } from './pages/builder/ShiftsTab.tsx'
 import { HomePage } from './pages/HomePage.tsx'
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
           { path: 'employees', Component: EmployeesTab },
           { path: 'shifts', Component: ShiftsTab },
           { path: 'availability', Component: AvailabilityTab },
+          { path: 'rules', Component: RulesTab },
           { path: 'run', Component: RunTab },
         ],
       },
