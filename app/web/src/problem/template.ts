@@ -10,7 +10,8 @@ export type Shift = input.Shift
 export interface TemplateShift {
   /** Short and unique in its day ("M", "E", "N"): with the date it makes the shift's id, "1202-M" */
   code: string
-  /** "07:00-15:00", as in the problem file; an end before the start goes past midnight */
+  /** "07:00-15:00", as in the problem file; an end before the start goes past midnight,
+   *  and the same start and end is 24 hours */
   time: string
   min: number
   wanted: number
@@ -92,8 +93,8 @@ export function templateShiftProblems(shift: TemplateShift, day: TemplateShift[]
 /** The hours and the counts of any shift, of the template or of the period */
 export function shiftProblems({ time, min, wanted }: Pick<Shift, 'time' | 'min' | 'wanted'>): Omit<TemplateShiftProblems, 'code'> {
   const problems: Omit<TemplateShiftProblems, 'code'> = {}
+  // The same start and end is a whole day, 24 hours (as in data/medics_december.json: 13:00-13:00)
   if (!TIME.test(time)) problems.time = 'שעות לא תקינות'
-  else if (time.slice(0, 5) === time.slice(6)) problems.time = 'ההתחלה והסוף באותה שעה'
   if (min > wanted) problems.wanted = 'הרצוי קטן מהמינימום'
   return problems
 }

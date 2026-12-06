@@ -89,10 +89,10 @@ describe('what is wrong with a shift of the template', () => {
     expect(templateShiftProblems(day[1], day)).toEqual({ code: 'הקוד כבר ביום הזה' })
   })
 
-  it('the hours, and wanted below min', () => {
+  it('the hours (the same start and end is a whole day), and wanted below min', () => {
     expect(problems({ time: '07:00-' })).toEqual({ time: 'שעות לא תקינות' })
     expect(problems({ time: '24:00-08:00' })).toEqual({ time: 'שעות לא תקינות' })
-    expect(problems({ time: '08:00-08:00' })).toEqual({ time: 'ההתחלה והסוף באותה שעה' })
+    expect(problems({ time: '13:00-13:00' })).toEqual({}) // 24 hours, as the medics' shifts
     expect(problems({ min: 3, wanted: 2 })).toEqual({ wanted: 'הרצוי קטן מהמינימום' })
   })
 

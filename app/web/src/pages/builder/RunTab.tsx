@@ -2,14 +2,15 @@ import { Alert, Button, Card, Group, Loader, NumberInput, Stack, Text } from '@m
 import type { ScheduleSearchResult } from '@schedule-search/shared'
 import { useState } from 'react'
 import { useOpenedResult } from '../../load/openedResult.ts'
-import { periodDays } from '../../problem/draft.ts'
 import { useDraft } from '../../problem/draftContext.ts'
 import { SchemaErrorList } from '../../problem/SchemaErrorList.tsx'
+import { useProblemCheck } from '../../problem/useProblemCheck.ts'
 import { formatDate } from '../../result/format.ts'
 import { RunOutcomeView } from '../../run/RunOutcomeView.tsx'
 import { RunProgress } from '../../run/RunProgress.tsx'
 import { apiErrorText } from '../../run/runText.ts'
 import { useRun } from '../../run/useRun.ts'
+import { IssueList } from './IssueList.tsx'
 
 /** The engine's default (60 seconds), and the most the server allows (A15) */
 const DEFAULT_TIME_LIMIT = 60
@@ -29,12 +30,9 @@ export function RunTab() {
     showResult(resultName(fileName ?? `${draft.period.start} – ${draft.period.end}`), result),
   )
 
-  // What is missing before a search can start
-  const missing = [
-    periodDays(draft.period) === 0 && 'תקופה',
-    draft.employees.length === 0 && 'עובדים',
-    draft.shifts.length === 0 && 'משמרות',
-  ].filter((part): part is string => part !== false)
+  // The check before a search (4.6, A20): errors stop it, warnings do not
+  const issues = useProblemCheck(draft)
+  const errors = issues?.filter((i) => i.severity === 'error').length ?? 0
 
   function startSearch() {
     setStartedLimit(timeLimit)
@@ -67,9 +65,26 @@ export function RunTab() {
               {formatDate(draft.period.start)} – {formatDate(draft.period.end)} · {draft.employees.length} עובדים ·{' '}
               {draft.shifts.length} משמרות
             </Text>
-            {missing.length > 0 && (
-              <Text c="dimmed">
-                חסרים עוד: {missing.join(', ')}. אפשר גם לפתוח קובץ בעיה (למשל data/cafe_december.json).
+            {issues === null ? (
+              <Group gap="xs">
+                <Loader size="xs" />
+                <Text size="sm">בודק את הבעיה…</Text>
+              </Group>
+            ) : issues.length === 0 ? (
+              <Text c="green.8">✓ הבעיה תקינה. אפשר לחפש.</Text>
+            ) : (
+              <>
+                <Text fw={700}>
+                  {errors > 0
+                    ? `צריך לתקן ${errors === 1 ? 'שגיאה אחת' : `${errors} שגיאות`} לפני החיפוש`
+                    : 'אפשר לחפש, אבל כדאי לבדוק:'}
+                </Text>
+                <IssueList issues={issues} />
+              </>
+            )}
+            {errors > 0 && (
+              <Text size="sm" c="dimmed">
+                אפשר גם לפתוח קובץ בעיה מוכן (למשל data/cafe_december.json).
               </Text>
             )}
             <NumberInput
@@ -84,7 +99,7 @@ export function RunTab() {
               w={260}
             />
             <Group>
-              <Button onClick={startSearch} disabled={missing.length > 0} loading={phase === 'starting'}>
+              <Button onClick={startSearch} disabled={issues === null || errors > 0} loading={phase === 'starting'}>
                 התחל חיפוש
               </Button>
             </Group>

@@ -38,7 +38,9 @@ describe('the search tab', () => {
     await user.click(screen.getByRole('tab', { name: 'חיפוש' }))
     expect(router.state.location.pathname).toBe('/build/run')
     expect(await screen.findByRole('button', { name: 'התחל חיפוש' })).toBeDisabled()
-    expect(screen.getByText(/חסרים עוד: עובדים, משמרות/)).toBeInTheDocument()
+    expect(await screen.findByText('צריך לתקן 2 שגיאות לפני החיפוש')).toBeInTheDocument()
+    expect(screen.getByText(/אין עובדים/)).toBeInTheDocument()
+    expect(screen.getByText(/אין משמרות/)).toBeInTheDocument()
   })
 
   it('the address of step 3.4, /run, leads to the search tab', async () => {

@@ -61,6 +61,9 @@ export function ruleInForce(draft: Draft, key: CountRule): number | null {
   return draft.rules?.[key] ?? RULE_DEFAULTS[key]
 }
 
+/** A wish that the hard rule overrides: a warning, not an error (the engine warns too, D49) */
+export const TRIP_LONGER_THAN_DAYS = 'ארוך מהמקסימום של ימים ברצף, שגובר'
+
 /** What does not fit together, by field, in the tab's words (A4) */
 export function rulesProblems(draft: Draft): Partial<Record<RuleKey, string>> {
   const problems: Partial<Record<RuleKey, string>> = {}
@@ -72,7 +75,7 @@ export function rulesProblems(draft: Draft): Partial<Record<RuleKey, string>> {
   const maxDays = get('maxConsecutiveDays')
   if (maxDays !== null && get('tripMaxDays')! > maxDays) {
     // The engine warns too: the hard rule wins over the wish (D49)
-    problems.tripMaxDays ??= 'ארוך מהמקסימום של ימים ברצף, שגובר'
+    problems.tripMaxDays ??= TRIP_LONGER_THAN_DAYS
   }
   return problems
 }
