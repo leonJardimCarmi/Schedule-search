@@ -4,6 +4,7 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { createElement } from 'react'
 import { AppLayout } from './layout/AppLayout.tsx'
+import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
 import { EmployeesTab } from './pages/builder/EmployeesTab.tsx'
 import { PeriodTab } from './pages/builder/PeriodTab.tsx'
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
           { path: 'period', Component: PeriodTab },
           { path: 'employees', Component: EmployeesTab },
           { path: 'shifts', Component: ShiftsTab },
+          { path: 'availability', Component: AvailabilityTab },
           { path: 'run', Component: RunTab },
         ],
       },
