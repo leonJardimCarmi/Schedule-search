@@ -4,6 +4,7 @@ import { render as testingLibraryRender } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { OpenedResultProvider } from '../load/OpenedResultProvider.tsx'
+import { HandMadeProvider } from '../manual/HandMadeProvider.tsx'
 import { DraftProvider } from '../problem/DraftProvider.tsx'
 import { routes } from '../routes.ts'
 import { Providers } from './Providers.tsx'
@@ -19,7 +20,9 @@ export function renderApp(path = '/') {
   const result = render(
     <OpenedResultProvider>
       <DraftProvider>
-        <RouterProvider router={router} />
+        <HandMadeProvider>
+          <RouterProvider router={router} />
+        </HandMadeProvider>
       </DraftProvider>
     </OpenedResultProvider>,
   )

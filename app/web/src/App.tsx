@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { OpenedResultProvider } from './load/OpenedResultProvider.tsx'
+import { HandMadeProvider } from './manual/HandMadeProvider.tsx'
 import { DraftProvider } from './problem/DraftProvider.tsx'
 import { routes } from './routes.ts'
 
@@ -11,7 +12,9 @@ export default function App() {
   return (
     <OpenedResultProvider>
       <DraftProvider>
-        <RouterProvider router={router} />
+        <HandMadeProvider>
+          <RouterProvider router={router} />
+        </HandMadeProvider>
       </DraftProvider>
     </OpenedResultProvider>
   )

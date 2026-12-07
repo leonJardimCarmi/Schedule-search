@@ -11,6 +11,7 @@ import { SchemaErrorList } from '../../problem/SchemaErrorList.tsx'
 const buildTabs = [
   ...(Object.entries(tabLabels) as [IssueTab, string][]).map(([path, label]) => ({ path, label })),
   { path: 'run', label: 'חיפוש' },
+  { path: 'edit', label: 'עריכה' },
 ]
 
 /** "בניית סידור" (stage 4): the problem being built, in tabs, with opening,

@@ -6,6 +6,7 @@ import { createElement } from 'react'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
+import { EditTab } from './pages/builder/EditTab.tsx'
 import { EmployeesTab } from './pages/builder/EmployeesTab.tsx'
 import { PeriodTab } from './pages/builder/PeriodTab.tsx'
 import { RulesTab } from './pages/builder/RulesTab.tsx'
@@ -36,6 +37,7 @@ export const routes: RouteObject[] = [
           { path: 'availability', Component: AvailabilityTab },
           { path: 'rules', Component: RulesTab },
           { path: 'run', Component: RunTab },
+          { path: 'edit', Component: EditTab },
         ],
       },
       // The address of step 3.4, before the page had tabs

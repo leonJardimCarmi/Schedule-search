@@ -27,7 +27,12 @@ export async function readProblemFile(text: string): Promise<OpenedProblem> {
 
 /** Saves the problem as a JSON file, through the browser's download */
 export function downloadProblem(draft: Draft, fileName: string): void {
-  const blob = new Blob([JSON.stringify(draft, null, 2) + '\n'], { type: 'application/json' })
+  downloadJson(draft, fileName)
+}
+
+/** Any JSON, as a file the browser downloads (a problem, a hand-made schedule) */
+export function downloadJson(value: unknown, fileName: string): void {
+  const blob = new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
