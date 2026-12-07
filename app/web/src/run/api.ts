@@ -3,6 +3,8 @@
 // site: in development Vite passes it on to the server (A13).
 import type {
   ApiError,
+  CheckRequest,
+  ExplainRequest,
   ProgressEvent,
   RunEnd,
   RunOptions,
@@ -23,14 +25,16 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
       method,
+      signal,
       ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     })
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error // cancelled on purpose: not "no server"
     throw new ApiRequestError(0, null) // no network, or no server behind the proxy
   }
   const data: unknown = await response.json().catch(() => null)
@@ -48,6 +52,12 @@ export const runApi = {
   stop: () => request<RunStatus>('POST', '/api/runs/current/stop'),
   /** Checked by the server against the contract (A15) */
   result: () => request<ScheduleSearchResult>('GET', '/api/runs/current/result'),
+  /** A hand-made schedule, checked with no search (A21): the result has "manual" */
+  check: (body: CheckRequest, signal?: AbortSignal) =>
+    request<ScheduleSearchResult>('POST', '/api/check', body, signal),
+  /** Whether an employee could also work a shift of the hand-made schedule: the result has "explanation" */
+  explain: (body: ExplainRequest, signal?: AbortSignal) =>
+    request<ScheduleSearchResult>('POST', '/api/explain', body, signal),
 
   /**
    * Listens to the search's progress (Server-Sent Events): every event from

@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Card, FileButton, Group, Stack, Table, Text } from '@mantine/core'
+import { Alert, Anchor, Button, Card, FileButton, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { assignmentCount, emptyFor, mismatch } from '../../manual/handMade.ts'
@@ -6,12 +6,10 @@ import { useHandMade } from '../../manual/handMadeContext.ts'
 import { downloadSchedule, readScheduleFile, type OpenedSchedule } from '../../manual/scheduleFile.ts'
 import { useDraft } from '../../problem/draftContext.ts'
 import { SchemaErrorList } from '../../problem/SchemaErrorList.tsx'
-import { shiftsByDate } from '../../problem/shifts.ts'
-import { dayName, formatDayMonth } from '../../result/format.ts'
+import { HandMadeEditor } from './HandMadeEditor.tsx'
 
 /** The hand-made schedule (stage 5, A21): where it came from, opening and
- *  saving it as the engine's schedule file, and who works where. Moving
- *  people (drag and drop) comes in 5.3, and the check after every change in 5.4. */
+ *  saving it as the engine's schedule file, and the editor (HandMadeEditor). */
 export function EditTab() {
   const { draft } = useDraft()
   const { handMade, replace } = useHandMade()
@@ -40,7 +38,6 @@ export function EditTab() {
       )}
     </FileButton>
   )
-  const names = new Map(draft.employees.map((e) => [e.id, e.name.trim() || `עובד ${e.id}`]))
 
   return (
     <Stack>
@@ -126,29 +123,7 @@ export function EditTab() {
             </Stack>
           </Card>
 
-          <Card withBorder>
-            <Table verticalSpacing={4}>
-              <Table.Tbody>
-                {shiftsByDate(draft.shifts).map(([date, shifts]) => (
-                  <Table.Tr key={date}>
-                    <Table.Td w={140}>
-                      {dayName(date)} {formatDayMonth(date)}
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm">
-                        {shifts
-                          .map((s) => {
-                            const staff = (handMade.assignments[s.id] ?? []).map((e) => names.get(e) ?? `#${e}`)
-                            return `${s.id}: ${staff.length > 0 ? staff.join(', ') : '—'}`
-                          })
-                          .join(' · ')}
-                      </Text>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Card>
+          <HandMadeEditor draft={draft} handMade={handMade} />
         </>
       )}
     </Stack>
