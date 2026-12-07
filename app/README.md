@@ -86,6 +86,8 @@ server's memory. The messages are typed in `shared/src/api.ts`; every error is
 | `GET /api/runs/current/events` | Its progress, live, as Server-Sent Events: `progress` events (numbered, so a browser that reconnects gets only what it missed), then `end` |
 | `POST /api/runs/current/stop` | Asks the engine to stop; it ends with the best schedule so far |
 | `GET /api/runs/current/result` | The result, checked against `contract/result.schema.json` (409 while it runs, 502 if the engine gave none) |
+| `POST /api/check` | Checks a hand-made schedule against the rules, with no search: `{ "problem": {...}, "schedule": { "assignments": { "SUN-M": [104] } } }`. Quick, so several may run at once, even during a search |
+| `POST /api/explain` | The same, and whether an employee could also work a shift, and why not: `..., "employee": 102, "shift": "MON-E"` |
 
 , allow scripts
 for your user once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.

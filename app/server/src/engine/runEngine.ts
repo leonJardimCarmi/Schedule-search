@@ -31,6 +31,14 @@ export interface EngineRunOptions {
   /** More options for the engine, such as ['--time-limit', '30'] */
   options?: string[]
   onProgress?: (event: ProgressEvent) => void
+  /**
+   * search (the default): a search that reports its progress and can be
+   * stopped (--progress --stop-on-stdin). once: no search, such as --check
+   * (A21): it ends by itself in a moment, so its stdin is closed at once.
+   */
+  mode?: 'search' | 'once'
+  /** More files for the engine, by name, written next to problem.json: { "schedule.json": {...} } */
+  files?: Record<string, unknown>
 }
 
 export type EngineOutcome =
@@ -66,6 +74,8 @@ export async function startEngine({
   problem,
   options = [],
   onProgress,
+  mode = 'search',
+  files = {},
 }: EngineRunOptions): Promise<EngineRun> {
   // Each run gets its own folder, removed when the engine ends.
   const dir = await mkdtemp(join(tmpdir(), 'schedule-search-'))
@@ -74,16 +84,25 @@ export async function startEngine({
   let child: ChildProcessWithoutNullStreams
   try {
     await writeFile(join(dir, PROBLEM_FILE), JSON.stringify(problem))
+    for (const [name, content] of Object.entries(files)) {
+      // Only a plain file name: nothing is written outside the run's own folder
+      if (!/^[\w.-]+$/.test(name) || name === PROBLEM_FILE) throw new Error(`not a file name for the engine: ${name}`)
+      await writeFile(join(dir, name), JSON.stringify(content))
+    }
+    const talk = mode === 'search' ? ['--progress', '--stop-on-stdin'] : []
     // An array of arguments and no shell: nothing in them is ever read as a command.
     child = spawn(
       engine.file,
-      [...engine.args, PROBLEM_FILE, '--json', '-', '--progress', '--stop-on-stdin', ...options],
+      [...engine.args, PROBLEM_FILE, '--json', '-', ...talk, ...options],
       { cwd: dir, stdio: 'pipe', windowsHide: true },
     )
     // Writing "stop" after the engine has already ended fails with EPIPE.
     // That is not a problem: the engine was ending anyway.
     child.stdin.on('error', () => {})
     await started(child)
+    // Without --stop-on-stdin the engine never reads stdin; closed at once,
+    // it cannot hold the engine open at its end (as on Windows, A14)
+    if (mode === 'once') child.stdin.end()
   } catch (error) {
     await removeDir()
     throw new Error(`could not start the engine: ${engine.file}`, { cause: error })

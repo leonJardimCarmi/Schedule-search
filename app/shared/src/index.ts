@@ -17,6 +17,8 @@ export { checkResult, readResult, type ResultCheck, type ResultProblem } from '.
 // input.Employee, input.Availability, and ProblemInput for the whole file.
 export type * as input from './generated/problem.ts'
 export type { ScheduleSearchProblemInput as ProblemInput } from './generated/problem.ts'
+/** A hand-made schedule, as --check reads it (D51) */
+export type { ScheduleSearchScheduleForCheck as ScheduleFile } from './generated/schedule.ts'
 
 export type Employee = Problem['employees'][number]
 export type Shift = Problem['shifts'][number]

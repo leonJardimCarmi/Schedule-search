@@ -3,7 +3,7 @@
 import { fileURLToPath } from 'node:url'
 import type { EngineCommand } from '../runEngine.ts'
 
-export type FakeMode = 'echo' | 'quick' | 'untilStop' | 'holdsStdin' | 'crash' | 'silent'
+export type FakeMode = 'echo' | 'quick' | 'untilStop' | 'holdsStdin' | 'crash' | 'silent' | 'checked' | 'hang'
 
 export function fakeEngine(mode: FakeMode): EngineCommand {
   return { file: process.execPath, args: [fileURLToPath(new URL('fake-engine.mjs', import.meta.url)), mode] }

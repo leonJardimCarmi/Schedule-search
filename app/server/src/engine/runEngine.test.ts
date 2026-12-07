@@ -35,6 +35,26 @@ describe('running the engine', () => {
     expect(echoed.problem).toEqual(problem)
   })
 
+  it('once (a check, A21): no progress and no stop on stdin, and more files next to the problem', async () => {
+    const schedule = { assignments: { 'SUN-M': [104] } }
+    const engine = await startEngine({
+      engine: fakeEngine('echo'),
+      problem: {},
+      options: ['--check', 'schedule.json'],
+      mode: 'once',
+      files: { 'schedule.json': schedule },
+    })
+    const outcome = await engine.finished
+    if (outcome.kind !== 'result') throw new Error('expected a result')
+    expect(outcome.result).toMatchObject({ args: ['problem.json', '--json', '-', '--check', 'schedule.json'], schedule })
+  })
+
+  it('a file name that could leave the run own folder is refused', async () => {
+    await expect(
+      startEngine({ engine: fakeEngine('echo'), problem: {}, files: { '../outside.json': {} } }),
+    ).rejects.toThrow('could not start the engine')
+  })
+
   it('reads the progress events in order, and keeps the plain-text lines apart', async () => {
     const { engine, events } = await run('quick')
     const outcome = await engine.finished

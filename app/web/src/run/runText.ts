@@ -12,6 +12,10 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'קובץ הבעיה לא תואם לחוזה (problem.schema.json). אלה המקומות:'
     case 'invalidRequest':
       return 'הבקשה לשרת לא תקינה. אולי מגבלת הזמן לא בטווח (עד שעה).'
+    case 'invalidSchedule':
+      return 'הסידור לא תואם לחוזה (schedule.schema.json). אלה המקומות:'
+    case 'tooManyChecks':
+      return 'יותר מדי בדיקות בבת אחת. רגע, ונסה שוב.'
     case 'runInProgress':
       return 'חיפוש אחר כבר רץ. אפשר לעצור אותו, או לחכות שייגמר.'
     case 'noEngine':
@@ -40,6 +44,8 @@ function failureText(failure: RunFailure | undefined): string {
       return 'המנוע כתב משהו שהוא לא JSON.'
     case 'invalidResult':
       return 'המנוע כתב תוצאה שלא תואמת לחוזה.'
+    case 'timeout':
+      return 'הבדיקה לא הסתיימה בזמן, והופסקה.'
     case undefined:
       return 'המנוע הסתיים בלי תוצאה.'
   }

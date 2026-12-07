@@ -3,7 +3,7 @@
 // tests are fast and do not need a built engine. What it does is chosen by
 // its first argument, which comes before the engine's own (fakeEngine.ts):
 //   node fake-engine.mjs quick problem.json --json - ...
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const [mode, ...args] = process.argv.slice(2)
 const problem = JSON.parse(readFileSync(args[0], 'utf8'))
@@ -14,7 +14,15 @@ const result = JSON.parse(readFileSync(new URL('../../../../../contract/examples
 switch (mode) {
   case 'echo': // what the engine was given (on stderr too, for the server's tests)
     process.stderr.write(`args ${JSON.stringify(args)}\n`)
-    process.stdout.write(JSON.stringify({ args, problem, cwd: process.cwd() }))
+    process.stdout.write(
+      JSON.stringify({
+        args,
+        problem,
+        cwd: process.cwd(),
+        // A hand-made schedule, when the server wrote one (--check, A21)
+        ...(existsSync('schedule.json') && { schedule: JSON.parse(readFileSync('schedule.json', 'utf8')) }),
+      }),
+    )
     break
 
   case 'quick': // a search that ends by itself
@@ -54,6 +62,14 @@ switch (mode) {
     process.stdout.write(JSON.stringify(result))
     process.stdin.resume()
     process.stdin.on('end', () => process.exit(0))
+    break
+
+  case 'checked': // a check (--check): no progress, a result at once
+    process.stdout.write(JSON.stringify(result))
+    break
+
+  case 'hang': // a check that does not end, until it is killed
+    setInterval(() => {}, 1000)
     break
 
   case 'crash': // something that is not JSON, and an error code

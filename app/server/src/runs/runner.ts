@@ -148,7 +148,7 @@ function engineOptions({ timeLimit }: RunOptions): string[] {
   return timeLimit === undefined ? [] : ['--time-limit', String(timeLimit)]
 }
 
-function toRunOutcome(outcome: EngineOutcome): RunOutcome {
+export function toRunOutcome(outcome: EngineOutcome): RunOutcome {
   if (outcome.kind === 'noResult') {
     const { reason, exitCode, messages } = outcome
     return { kind: 'failed', failure: { reason, exitCode, messages } }

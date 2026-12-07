@@ -3,6 +3,8 @@
 import type { ApiError } from '@schedule-search/shared'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import type { EngineLookup } from './engine/findEngine.ts'
+import { createChecker } from './runs/checker.ts'
+import { checkRoutes } from './runs/checkRoutes.ts'
 import { createRunner } from './runs/runner.ts'
 import { runRoutes } from './runs/routes.ts'
 import { isPageRequest, sendIndex, serveWeb } from './web.ts'
@@ -13,12 +15,15 @@ export interface AppOptions {
   engine?: EngineLookup
   /** The built site's folder (web/dist), to serve it too (A17). Without one, only /api. */
   webRoot?: string
+  /** How long a check of a hand-made schedule may take (A21); tests make it short */
+  checkTimeoutMs?: number
 }
 
 export function buildApp({
   logger = false,
   engine = { found: false, tried: [] },
   webRoot,
+  checkTimeoutMs,
 }: AppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger,
@@ -56,6 +61,7 @@ export function buildApp({
 
   const runner = engine.found ? createRunner(engine.command) : null
   runRoutes(app, runner)
+  checkRoutes(app, engine.found ? createChecker(engine.command, { timeoutMs: checkTimeoutMs }) : null)
   // Before the server closes: a search that runs is ended, which also ends
   // its event streams, so nothing keeps the server from closing.
   app.addHook('preClose', async () => runner?.close())

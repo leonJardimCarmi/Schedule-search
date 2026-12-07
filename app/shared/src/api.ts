@@ -3,6 +3,7 @@
 // written here by hand; the result itself is the contract's type.
 import type { SchemaError } from './ajv.ts'
 import type { ProgressEvent } from './progress.ts'
+import type { ScheduleSearchScheduleForCheck } from './generated/schedule.ts'
 import type { ResultProblem } from './validate.ts'
 
 /** POST /api/runs: the problem, and what the search may do */
@@ -46,10 +47,24 @@ export interface RunEnd {
   outcome: RunOutcomeKind
 }
 
+/** POST /api/check: a hand-made schedule, checked against the rules, with no search (A21) */
+export interface CheckRequest {
+  problem: unknown
+  schedule: ScheduleSearchScheduleForCheck
+}
+
+/** POST /api/explain: could this employee also work this shift, in the hand-made schedule? */
+export interface ExplainRequest extends CheckRequest {
+  /** An employee's id, or full name */
+  employee: number | string
+  shift: string
+}
+
 /** Why the engine gave no result that can be shown */
 export interface RunFailure {
-  /** noOutput: it wrote nothing; notJson: not a JSON; invalidResult: not a result of the contract */
-  reason: 'noOutput' | 'notJson' | 'invalidResult'
+  /** noOutput: it wrote nothing; notJson: not a JSON; invalidResult: not a result of the contract;
+   *  timeout: a check that did not end in time, and was ended (A21) */
+  reason: 'noOutput' | 'notJson' | 'invalidResult' | 'timeout'
   exitCode: number | null
   /** What the engine wrote on stderr, apart from progress */
   messages: string[]
@@ -61,7 +76,7 @@ export interface RunFailure {
 export interface ApiError {
   error: ApiErrorCode
   message: string
-  /** invalidProblem: where the problem does not match problem.schema.json */
+  /** invalidProblem, invalidSchedule: where it does not match the contract */
   errors?: SchemaError[]
   /** engineFailed */
   failure?: RunFailure
@@ -70,11 +85,13 @@ export interface ApiError {
 export type ApiErrorCode =
   | 'invalidRequest' // 400: the request itself is wrong (not JSON, no problem, a bad option)
   | 'invalidProblem' // 400: the problem does not match problem.schema.json
+  | 'invalidSchedule' // 400: the hand-made schedule does not match schedule.schema.json
   | 'notFound' // 404: no such address
   | 'noRun' // 404: no search was started yet
   | 'runInProgress' // 409: another search is running (one at a time, A13)
   | 'notRunning' // 409: stop, but the search has already ended
   | 'stillRunning' // 409: the result, but the search has not ended yet
+  | 'tooManyChecks' // 429: too many checks at once; try again in a moment
   | 'engineFailed' // 502: the engine ended without a result
   | 'noEngine' // 503: the server has no engine (findEngine)
   | 'engineDidNotStart' // 500: the engine was found but could not be started
