@@ -48,9 +48,9 @@ describe('the check before a search', () => {
 
   it('warnings: a name twice, an employee with no day to work, a trip longer than the days in a row', () => {
     const draft = setRule(
-      { ...good, employees: [...good.employees, { id: 102, name: 'Dana' }] },
-      'maxConsecutiveDays',
-      5,
+      setRule({ ...good, employees: [...good.employees, { id: 102, name: 'Dana' }] }, 'maxConsecutiveDays', 5),
+      'tripMaxDays',
+      7,
     )
     expect(texts(draft)).toEqual([
       'warning employees: Dana: יש עוד עובד בשם הזה',
@@ -69,6 +69,39 @@ describe('the check before a search', () => {
         field: 'כפולה, לכל היותר',
       },
     ])
+  })
+})
+
+describe('shifts too long for the double rules (D16)', () => {
+  const day: Draft = {
+    ...good,
+    shifts: [
+      { id: '0106-A', date: '2026-12-06', time: '13:00-13:00', min: 1, wanted: 1 },
+      { id: '0106-B', date: '2026-12-06', time: '07:00-19:00', min: 1, wanted: 1 },
+    ],
+  }
+
+  it('longer than the longest double: nobody can work them (the case of the medics file, with 1 hour)', () => {
+    const issues = draftIssues(setRule(setRule(day, 'doubleAboveHours', 1), 'maxDoubleHours', 1))
+    expect(issues).toEqual([
+      {
+        severity: 'warning',
+        tab: 'rules',
+        text: '2 משמרות ארוכות מ"כפולה, לכל היותר" (1 שעות), ולכן אף עובד לא יוכל לעבוד בהן (למשל 0106-A 13:00-13:00, 0106-B 07:00-19:00)',
+        field: 'כפולה, לכל היותר',
+      },
+    ])
+  })
+
+  it('longer than a double starts, with no approved double: every assignment needs one', () => {
+    // The defaults: a double above 10 hours, up to 16. The 12-hour shift is a double, the 24-hour one too long.
+    expect(draftIssues(day).map((i) => i.text)).toEqual([
+      'משמרת אחת ארוכה מ"כפולה, לכל היותר" (16 שעות), ולכן אף עובד לא יוכל לעבוד בה (למשל 0106-A 13:00-13:00)',
+      'משמרת אחת ארוכה מ"רצף ארוך מזה הוא כפולה" (10 שעות), ולכן כל שיבוץ בה הוא כפולה, ואף עובד לא אישר כפולה בזמינות (למשל 0106-B 07:00-19:00)',
+    ])
+    // An approved double takes the second one away
+    const approved = { ...day, employees: [{ ...good.employees[0], availability: [{ date: '2026-12-06', type: 'available' as const, double: true }] }] }
+    expect(draftIssues(approved)).toHaveLength(1)
   })
 })
 

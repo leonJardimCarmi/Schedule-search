@@ -32,9 +32,12 @@ describe('the rules and weights of the problem', () => {
       maxDoubleHours: 'קצר מהגבול שבו רצף נחשב כפולה',
     })
     expect(rulesProblems(setRule(draft, 'tripMaxDays', 2))).toEqual({ tripMaxDays: 'קצר מהמינימום' })
-    // The default 7 days is longer than a limit of 5 days in a row, which wins
-    expect(rulesProblems(setRule(draft, 'maxConsecutiveDays', 5))).toEqual({
+    // A trip of 7 days asked for, longer than a limit of 5 days in a row, which wins
+    const fiveDays = setRule(draft, 'maxConsecutiveDays', 5)
+    expect(rulesProblems(setRule(fiveDays, 'tripMaxDays', 7))).toEqual({
       tripMaxDays: 'ארוך מהמקסימום של ימים ברצף, שגובר',
     })
+    // The default trip (7) does not warn, as in the engine (D49)
+    expect(rulesProblems(fiveDays)).toEqual({})
   })
 })

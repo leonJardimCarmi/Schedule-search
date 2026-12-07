@@ -72,9 +72,11 @@ export function rulesProblems(draft: Draft): Partial<Record<RuleKey, string>> {
     problems.maxDoubleHours = 'קצר מהגבול שבו רצף נחשב כפולה'
   }
   if (get('tripMinDays')! > get('tripMaxDays')!) problems.tripMaxDays = 'קצר מהמינימום'
+  // As the engine (D49): a trip the file asks for that is longer than the
+  // days in a row, which win. The defaults do not warn.
   const maxDays = get('maxConsecutiveDays')
-  if (maxDays !== null && get('tripMaxDays')! > maxDays) {
-    // The engine warns too: the hard rule wins over the wish (D49)
+  const asked = [draft.rules?.tripMinDays, draft.rules?.tripMaxDays].filter((v) => v !== undefined)
+  if (maxDays !== null && asked.some((days) => days > maxDays)) {
     problems.tripMaxDays ??= TRIP_LONGER_THAN_DAYS
   }
   return problems

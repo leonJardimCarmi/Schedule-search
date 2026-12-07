@@ -9,7 +9,7 @@ import type { SchemaError } from '@schedule-search/shared'
 import { linesOutsidePeriod, workableDays } from './availability.ts'
 import { periodDays, type Draft } from './draft.ts'
 import { employeeProblems } from './employees.ts'
-import { rulesProblems, TRIP_LONGER_THAN_DAYS, type RuleKey } from './rules.ts'
+import { ruleInForce, rulesProblems, TRIP_LONGER_THAN_DAYS, type RuleKey } from './rules.ts'
 import { shiftsOutsidePeriod } from './shifts.ts'
 import { datesOf, shiftProblems } from './template.ts'
 
@@ -41,7 +41,7 @@ const ruleLabels: Partial<Record<RuleKey, string>> = {
 export function draftIssues(draft: Draft): Issue[] {
   const issues: Issue[] = []
   const error = (tab: IssueTab, text: string, field?: string) => issues.push({ severity: 'error', tab, text, field })
-  const warning = (tab: IssueTab, text: string) => issues.push({ severity: 'warning', tab, text })
+  const warning = (tab: IssueTab, text: string, field?: string) => issues.push({ severity: 'warning', tab, text, field })
 
   // The period
   if (periodDays(draft.period) === 0) error('period', 'התקופה לא תקינה: היום האחרון לפני הראשון, או תאריך חסר', 'היום האחרון')
@@ -86,8 +86,55 @@ export function draftIssues(draft: Draft): Issue[] {
     if (text === TRIP_LONGER_THAN_DAYS) warning('rules', `${ruleLabels[key] ?? key}: ${text}`)
     else error('rules', `${ruleLabels[key] ?? key}: ${text}`, ruleLabels[key])
   }
+  issues.push(...longShiftIssues(draft))
   return issues
 }
+
+/** A shift's length in minutes: an end before the start goes past midnight, the same is 24 hours */
+export function shiftMinutes(time: string): number {
+  const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+  const length = (minutes(time.slice(6)) - minutes(time.slice(0, 5)) + 1440) % 1440
+  return length === 0 ? 1440 : length
+}
+
+/**
+ * Shifts too long for the double rules (D16): a block of work longer than
+ * doubleAboveHours is a double, a double needs the employee's approval in
+ * their availability, and is never longer than maxDoubleHours. One shift
+ * alone is a block, so these shifts can get nobody, and the search finds no
+ * schedule. Warnings, not errors: the engine takes the problem (A20).
+ */
+function longShiftIssues(draft: Draft): Issue[] {
+  const issues: Issue[] = []
+  const valid = draft.shifts.filter((s) => !shiftProblems(s).time)
+  const doubleAbove = ruleInForce(draft, 'doubleAboveHours')! * 60
+  const maxDouble = ruleInForce(draft, 'maxDoubleHours')! * 60
+  const tooLong = valid.filter((s) => shiftMinutes(s.time) > maxDouble)
+  if (tooLong.length > 0) {
+    issues.push({
+      severity: 'warning',
+      tab: 'rules',
+      text: `${longText(tooLong.length)} מ"כפולה, לכל היותר" (${maxDouble / 60} שעות), ולכן אף עובד לא יוכל לעבוד ${tooLong.length === 1 ? 'בה' : 'בהן'}${examples(tooLong)}`,
+      field: 'כפולה, לכל היותר',
+    })
+  }
+  const approved = draft.employees.some((e) => e.availability?.some((l) => l.double))
+  const doubles = valid.filter((s) => shiftMinutes(s.time) > doubleAbove && shiftMinutes(s.time) <= maxDouble)
+  if (doubles.length > 0 && !approved) {
+    issues.push({
+      severity: 'warning',
+      tab: 'rules',
+      text: `${longText(doubles.length)} מ"רצף ארוך מזה הוא כפולה" (${doubleAbove / 60} שעות), ולכן כל שיבוץ ${doubles.length === 1 ? 'בה' : 'בהן'} הוא כפולה, ואף עובד לא אישר כפולה בזמינות${examples(doubles)}`,
+      field: 'רצף ארוך מזה הוא כפולה',
+    })
+  }
+  return issues
+}
+
+/** "משמרת אחת ארוכה", "3 משמרות ארוכות" */
+const longText = (n: number) => (n === 1 ? 'משמרת אחת ארוכה' : `${n} משמרות ארוכות`)
+const examples = (shifts: { id: string; time: string }[]) =>
+  ` (למשל ${shifts.slice(0, 3).map((s) => `${s.id} ${s.time}`).join(', ')})`
 
 /** The tab a place in the file belongs to, by its JSON pointer: "/employees/2/availability/0" */
 export function tabOfPath(path: string): IssueTab {

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Draft } from '../../problem/draft.ts'
@@ -15,9 +15,13 @@ const draft: Draft = {
   shifts: [{ id: '1206-M', date: '2026-12-06', time: '07:00-15:00', min: 1, wanted: 1 }],
 }
 
+/** The fake server of the test that runs now */
+let server: ReturnType<typeof fakeServer>
+
 function openSearch(problem: Draft) {
   saveDraft({ draft: problem, fileName: null })
-  fakeServer().answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
+  server = fakeServer()
+  server.answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
   const user = userEvent.setup()
   const app = renderApp('/build/run')
   return { user, ...app }
@@ -60,5 +64,22 @@ describe('the check before a search', () => {
     openSearch({ ...draft, employees: [draft.employees[0]], shifts: [{ ...draft.shifts[0], role: '' }] })
     expect(await screen.findByText(/לא תואם לחוזה: \/shifts\/0\/role/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'התחל חיפוש' })).toBeDisabled()
+  })
+})
+
+describe('when there is no schedule', () => {
+  it('says what in the problem may explain it', async () => {
+    // A double of at most 1 hour: nobody can work the 8-hour shift
+    const { user } = openSearch({ ...draft, employees: [draft.employees[0]], rules: { doubleAboveHours: 1, maxDoubleHours: 1 } })
+    server.answer('POST /api/runs', { status: 201, body: { id: 'run-1' } })
+    await user.click(await screen.findByRole('button', { name: 'התחל חיפוש' }))
+    server.answer('GET /api/runs/current/result', {
+      status: 200,
+      body: { formatVersion: 1, run: { status: 'noSchedule', exitCode: 2 }, schedules: [], diagnostics: [] },
+    })
+    await waitFor(() => expect(server.openStreams()).toBe(1))
+    server.end({ outcome: 'result' })
+    expect(await screen.findByText('בבעיה יש דברים שעשויים להסביר את זה:')).toBeInTheDocument()
+    expect(screen.getAllByText(/משמרת אחת ארוכה מ"כפולה, לכל היותר" \(1 שעות\)/).length).toBeGreaterThan(0)
   })
 })

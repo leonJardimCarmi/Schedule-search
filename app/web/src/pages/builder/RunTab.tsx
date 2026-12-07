@@ -128,6 +128,22 @@ export function RunTab() {
           {phase === 'finished' && outcome && (
             <>
               <RunOutcomeView outcome={outcome} onOpen={openOutcome} />
+              {outcome.kind === 'result' && outcome.result.run.status === 'noSchedule' && (
+                <Card withBorder>
+                  <Stack gap="xs">
+                    <Text>
+                      המנוע בדק את כל האפשרויות, ואין סידור שעומד בכל החוקים הקשיחים. המנוע עוד לא מוסר למה (בקשה לשיחה
+                      של המנוע), אז כדאי לבדוק את החוקים בלשונית "חוקים", ואת הזמינות.
+                    </Text>
+                    {issues && issues.length > 0 && (
+                      <>
+                        <Text fw={700}>בבעיה יש דברים שעשויים להסביר את זה:</Text>
+                        <IssueList issues={issues} />
+                      </>
+                    )}
+                  </Stack>
+                </Card>
+              )}
               <Group>
                 <Button variant="default" onClick={again}>
                   חיפוש חדש
