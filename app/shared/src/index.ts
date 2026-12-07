@@ -28,3 +28,11 @@ export type ScheduleShift = Schedule['shifts'][number]
 export type StaffMember = ScheduleShift['staff'][number]
 export type EmployeeSummary = Schedule['employees'][number]
 export type WeekSummary = Schedule['weeks'][number]
+/**
+ * What a schedule's table and summaries show: one of the engine's schedules,
+ * or the hand-made one of a check ("manual", same form, without rank and
+ * vsBest, D51). The pages show either the same way.
+ */
+export type ShownSchedule = Pick<Schedule, 'score' | 'rules' | 'shifts' | 'employees' | 'weeks'> & {
+  vsBest?: Schedule['vsBest']
+}

@@ -26,13 +26,20 @@ export function ShiftCell({ shiftIds, index, names }: Props) {
             <Text
               span
               size="sm"
-              c={person.preferred ? 'green.8' : undefined}
-              fw={person.preferred ? 600 : undefined}
+              c={person.breaksRule ? 'red.8' : person.preferred ? 'green.8' : undefined}
+              fw={person.preferred || person.breaksRule ? 600 : undefined}
             >
               <bdi>{names.get(person.employee)}</bdi>
               {person.preferred && (
                 <span role="img" aria-label="מעדיף" className={classes.star}>
                   ★
+                </span>
+              )}
+              {/* Only in a hand-made schedule (5.6): the engine's breaksRule */}
+              {person.breaksRule && (
+                <span role="img" aria-label="עובר על חוק">
+                  {' '}
+                  ✗
                 </span>
               )}
             </Text>

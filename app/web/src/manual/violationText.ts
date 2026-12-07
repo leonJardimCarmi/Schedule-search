@@ -22,6 +22,11 @@ export function violationText(v: Violation): string {
     case 'role':
       return 'אין לו את התפקיד של המשמרת'
     case 'rule':
-      return hardRuleNames[v.rule ?? ''] ?? `עובר על החוק ${v.rule}`
+      return hardRuleName(v.rule ?? '')
   }
+}
+
+/** A hard rule's name in Hebrew, or its own name for a rule this app does not know yet */
+export function hardRuleName(rule: string): string {
+  return hardRuleNames[rule] ?? `עובר על החוק ${rule}`
 }

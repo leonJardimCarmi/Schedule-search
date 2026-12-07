@@ -16,6 +16,14 @@ with `mine.json`:
   "MON-E": [104], "MON-N": [103], "TUE-M": [102], "TUE-E": [102] } }
 ```
 
-The site's tests answer `POST /api/check` with it (`test/fakeServer.ts`), so
+`week_explain.result.json` is the engine's answer to "could Avi (102) also
+work Monday's evening (MON-E), in that schedule?" (5.5): not available, and
+two hard rules say no.
+
+```
+schedule_search data/example_week.json --check mine.json --explain 102 MON-E --json -
+```
+
+The site's tests answer `POST /api/check` and `POST /api/explain` with them (`test/fakeServer.ts`), so
 they see the engine's own layout and marks. Made again when the contract
 changes (`formatVersion`).

@@ -1,10 +1,10 @@
 import { Badge, Stack, Table, Text, Title } from '@mantine/core'
-import type { Problem, Schedule } from '@schedule-search/shared'
+import type { Problem, ShownSchedule } from '@schedule-search/shared'
 import { formatHours } from './format.ts'
 
 interface Props {
   problem: Problem
-  schedule: Schedule
+  schedule: ShownSchedule
 }
 
 /** The whole period per employee, and fairness: the console's "Whole

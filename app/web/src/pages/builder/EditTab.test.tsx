@@ -8,6 +8,7 @@ import { saveDraft } from '../../problem/draftStorage.ts'
 import { readHandMade } from '../../manual/handMadeStorage.ts'
 import { fakeServer, type FakeServer } from '../../test/fakeServer.ts'
 import weekCheck from '../../manual/fixtures/week_check.result.json'
+import weekExplain from '../../manual/fixtures/week_explain.result.json'
 import { renderApp } from '../../test/render.tsx'
 
 afterEach(() => vi.restoreAllMocks())
@@ -185,5 +186,75 @@ describe('the check (5.4)', () => {
     const score = await screen.findByRole('table', { name: 'הציון מול המנוע' })
     expect(within(score).getByRole('columnheader', { name: 'סידור 1 של המנוע' })).toBeInTheDocument()
     expect(within(score).getByText('בינוני 4 · רך 585')).toBeInTheDocument() // the café's best (the check is the week's)
+  })
+})
+
+describe('"למה לא?" (5.5)', () => {
+  const name = (id: number) => week.employees.find((e) => e.id === id)!.name
+  const asked = () => server.requests.filter((r) => r.request === 'POST /api/explain').map((r) => r.body)
+
+  async function openEmpty() {
+    const opened = open('/build/edit', week as Draft)
+    server.answer('POST /api/explain', { status: 200, body: weekExplain })
+    await opened.user.click(await screen.findByRole('button', { name: 'התחל מסידור ריק' }))
+    await screen.findByRole('group', { name: /^MON-E/ })
+    return opened
+  }
+
+  it('a name in the list and "?" in a shift ask the engine; every reason shows at once', async () => {
+    const { user } = await openEmpty()
+    await user.click(screen.getByRole('button', { name: `${name(102)}, לגרירה למשמרת` }))
+    await user.click(screen.getByRole('button', { name: 'למה לא? MON-E' }))
+
+    const answer = (await screen.findByText(`✗ ${name(102)} לא יכול לעבוד ב־MON-E`)).closest('[role="alert"]')!
+    expect(answer).toHaveTextContent('לא זמין לכל המשמרת')
+    expect(answer).toHaveTextContent('מנוחה קצרה מדי בין רצפי עבודה')
+    expect(answer).toHaveTextContent('only 8h of rest between SUN-E and MON-M, needs 10h')
+    expect(answer).toHaveTextContent('כפולה בלי אישור בזמינות, או ארוכה מדי')
+    expect(answer).toHaveTextContent(`במשמרת עכשיו: ${name(104)}`)
+    expect(asked().at(-1)).toMatchObject({
+      employee: 102,
+      shift: 'MON-E',
+      schedule: { assignments: expect.any(Object) },
+    })
+  })
+
+  it('a change to the schedule asks again: the answer belongs to the schedule on the screen', async () => {
+    const { user } = await openEmpty()
+    await user.click(screen.getByRole('button', { name: `${name(102)}, לגרירה למשמרת` }))
+    await user.click(screen.getByRole('button', { name: 'למה לא? MON-E' }))
+    await screen.findByText(`✗ ${name(102)} לא יכול לעבוד ב־MON-E`)
+    const before = asked().length
+    await user.click(screen.getByRole('button', { name: 'הוסף עובד ל־SUN-M' }))
+    await user.click(await screen.findByRole('menuitem', { name: name(103) }))
+    await waitFor(() => expect(asked().length).toBe(before + 1))
+  })
+
+  it('yes: said, with what the engine adds', async () => {
+    const { user } = await openEmpty()
+    server.answer('POST /api/explain', {
+      status: 200,
+      body: {
+        ...weekExplain,
+        explanation: { ...weekExplain.explanation, canWork: true, availability: 'preferred', rules: [] },
+      },
+    })
+    await user.click(screen.getByRole('button', { name: `${name(102)}, לגרירה למשמרת` }))
+    await user.click(screen.getByRole('button', { name: 'למה לא? MON-E' }))
+    const answer = (await screen.findByText(`✓ ${name(102)} יכול לעבוד ב־MON-E`)).closest('[role="alert"]')!
+    expect(answer).toHaveTextContent('★ הוא ביקש את המשמרת.')
+  })
+})
+
+describe('"השתמש בסידור הזה" for the hand-made schedule (5.6)', () => {
+  it('opens the check as the app result, and the main page shows the hand-made schedule', async () => {
+    const { user, router } = open('/build/edit', week as Draft)
+    await user.click(await screen.findByRole('button', { name: 'התחל מסידור ריק' }))
+    const use = screen.getByRole('button', { name: 'השתמש בסידור הזה' })
+    await waitFor(() => expect(use).toBeEnabled()) // once the check has answered
+    await user.click(use)
+    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { name: 'הסידור הידני' })).toBeInTheDocument()
+    expect(screen.getByText(/^cafe_december\.json · ידני · \d\d:\d\d$/)).toBeInTheDocument()
   })
 })

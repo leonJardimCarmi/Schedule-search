@@ -9,16 +9,21 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { Alert, Card, Group, Loader, Stack, Tabs, Text } from '@mantine/core'
+import { Alert, Button, Card, Group, Loader, Stack, Tabs, Text } from '@mantine/core'
+import { useNavigate } from 'react-router'
 import { applyDrop, type DragSource, type DropTarget } from '../../manual/drop.ts'
 import { assign, unassign, type HandMade } from '../../manual/handMade.ts'
 import { useHandMade } from '../../manual/handMadeContext.ts'
 import { marksOf } from '../../manual/marks.ts'
 import { useHandMadeCheck } from '../../manual/useHandMadeCheck.ts'
 import type { Draft } from '../../problem/draft.ts'
+import { useDraft } from '../../problem/draftContext.ts'
 import { formatDayMonth } from '../../result/format.ts'
 import { apiErrorText } from '../../run/runText.ts'
+import { useState } from 'react'
 import { useOpenedResult } from '../../load/openedResult.ts'
+import type { Question } from '../../manual/useExplain.ts'
+import { ExplainPanel } from './ExplainPanel.tsx'
 import { CheckPanel } from './CheckPanel.tsx'
 import { EditWeekTable } from './EditWeekTable.tsx'
 
@@ -28,6 +33,7 @@ import { EditWeekTable } from './EditWeekTable.tsx'
 export function HandMadeEditor({ draft, handMade }: { draft: Draft; handMade: HandMade }) {
   const { change } = useHandMade()
   const check = useHandMadeCheck(draft, handMade)
+  const [question, setQuestion] = useState<Partial<Question>>({})
   const names = new Map(draft.employees.map((e) => [e.id, e.name.trim() || `עובד ${e.id}`]))
   // A small move before a drag starts, so a click on a person's button is still a click
   const sensors = useSensors(
@@ -50,6 +56,18 @@ export function HandMadeEditor({ draft, handMade }: { draft: Draft; handMade: Ha
       : undefined
   const engine = engineSchedule ? { schedule: engineSchedule, label: `סידור ${engineSchedule.rank} של המנוע` } : null
 
+  // "Use this schedule" (5.6): the check is a whole result of the contract (status
+  // "checked", with "manual"), so it opens as the app's result, as a search's does
+  const { showResult } = useOpenedResult()
+  const { fileName } = useDraft()
+  const navigate = useNavigate()
+  function use() {
+    if (!check.result) return
+    const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })
+    showResult(`${fileName ?? 'בעיה'} · ידני · ${time}`, check.result)
+    navigate('/')
+  }
+
   const layout = check.result?.layout
   return (
     <DndContext
@@ -70,13 +88,30 @@ export function HandMadeEditor({ draft, handMade }: { draft: Draft; handMade: Ha
             </Text>
             <Group gap={6}>
               {draft.employees.map((e) => (
-                <ListedEmployee key={e.id} employee={e.id} name={names.get(e.id)!} />
+                <ListedEmployee
+                  key={e.id}
+                  employee={e.id}
+                  name={names.get(e.id)!}
+                  chosen={question.employee === e.id}
+                  onChoose={() => setQuestion((q) => ({ ...q, employee: e.id }))}
+                />
               ))}
             </Group>
           </Stack>
         </Card>
 
+        <Group>
+          <Button disabled={!check.result?.manual || check.checking || check.error !== null} onClick={use}>
+            השתמש בסידור הזה
+          </Button>
+          <Text size="sm" c="dimmed">
+            העמוד הראשי יציג את הסידור הידני, כמו שהמנוע בדק אותו, עם ההפרות שלו.
+          </Text>
+        </Group>
+
         <CheckPanel manual={check.result?.manual} checking={check.checking} engine={engine} names={names} />
+
+        <ExplainPanel draft={draft} handMade={handMade} question={question} onQuestion={setQuestion} names={names} />
 
         {check.error && (
           <Alert color="red" title="הבדיקה לא הצליחה">
@@ -111,6 +146,7 @@ export function HandMadeEditor({ draft, handMade }: { draft: Draft; handMade: Ha
                   names={names}
                   onAdd={(shift, employee) => change((h) => assign(h, shift, employee))}
                   onRemove={(shift, employee) => change((h) => unassign(h, shift, employee))}
+                  onAsk={(shift) => setQuestion((q) => ({ ...q, shift }))}
                 />
               </Tabs.Panel>
             ))}
@@ -122,7 +158,17 @@ export function HandMadeEditor({ draft, handMade }: { draft: Draft; handMade: Ha
 }
 
 /** An employee in the list, dragged into a shift */
-function ListedEmployee({ employee, name }: { employee: number; name: string }) {
+function ListedEmployee({
+  employee,
+  name,
+  chosen,
+  onChoose,
+}: {
+  employee: number
+  name: string
+  chosen: boolean
+  onChoose: () => void
+}) {
   const source: DragSource = { from: 'list', employee }
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `list|${employee}`, data: source })
   return (
@@ -133,6 +179,9 @@ function ListedEmployee({ employee, name }: { employee: number; name: string }) 
       {...listeners}
       {...attributes}
       aria-label={`${name}, לגרירה למשמרת`}
+      aria-pressed={chosen}
+      // A click (not a drag) chooses the employee for "למה לא?"
+      onClick={onChoose}
       px={8}
       py={2}
       style={{
@@ -141,6 +190,7 @@ function ListedEmployee({ employee, name }: { employee: number; name: string }) 
         cursor: 'grab',
         touchAction: 'none',
         opacity: isDragging ? 0.4 : 1,
+        background: chosen ? 'var(--mantine-color-blue-light)' : undefined,
       }}
     >
       <bdi>{name}</bdi>

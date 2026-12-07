@@ -1,5 +1,5 @@
 import { Alert, Stack, Tabs, Text, Title } from '@mantine/core'
-import type { Schedule, ScheduleSearchResult } from '@schedule-search/shared'
+import type { ScheduleSearchResult, ShownSchedule } from '@schedule-search/shared'
 import { useMemo, useState } from 'react'
 import { formatDate, formatDayMonth } from './format.ts'
 import { Legend } from './Legend.tsx'
@@ -12,7 +12,7 @@ import { WeekTable } from './WeekTable.tsx'
 interface Props {
   result: ScheduleSearchResult
   /** Which schedule of the result: the chosen one, or one being looked at */
-  schedule: Schedule
+  schedule: ShownSchedule
 }
 
 /** One schedule of a result, one week at a time, and the whole period
@@ -35,7 +35,10 @@ export function ScheduleView({ result, schedule }: Props) {
 
   return (
     <Stack>
-      <Legend showChanges={schedule.vsBest !== undefined} />
+      <Legend
+        showChanges={schedule.vsBest !== undefined}
+        showBreaks={schedule.shifts.some((s) => s.staff.some((p) => p.breaksRule))}
+      />
       {/* keepMounted off: only the week on screen is drawn */}
       <Tabs value={week} onChange={(value) => setWeek(value ?? '0')} keepMounted={false}>
         <Tabs.List>

@@ -23,7 +23,7 @@ export function ResultSummary({ result }: Props) {
           </Text>
         )}
         <Text>
-          {schedules.length} סידורים בקובץ
+          {result.manual ? 'סידור ידני, שנבדק מול החוקים' : `${schedules.length} סידורים בקובץ`}
           {run.complete === false && ' · ייתכן שיש סידור טוב יותר (החיפוש נעצר לפני הסוף)'}
         </Text>
       </Stack>

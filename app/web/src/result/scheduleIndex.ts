@@ -1,6 +1,6 @@
 // Lookups the table needs, built once per schedule: the contract keeps
 // shifts and people in lists, and the table asks for them by id.
-import type { Problem, Schedule, ScheduleShift, Shift } from '@schedule-search/shared'
+import type { Problem, ShownSchedule, ScheduleShift, Shift } from '@schedule-search/shared'
 
 export interface ScheduleIndex {
   shift: (id: string) => Shift
@@ -14,7 +14,7 @@ export interface ScheduleIndex {
 
 const nobody: ReadonlySet<number> = new Set()
 
-export function indexSchedule(problem: Problem, schedule: Schedule): ScheduleIndex {
+export function indexSchedule(problem: Problem, schedule: ShownSchedule): ScheduleIndex {
   const shifts = new Map(problem.shifts.map((s) => [s.id, s]))
   const assignments = new Map(schedule.shifts.map((s) => [s.shift, s]))
   // The best schedule has no vsBest, so nothing in it is a change

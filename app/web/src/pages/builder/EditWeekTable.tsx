@@ -17,12 +17,14 @@ interface Props {
   names: Map<number, string>
   onAdd: (shift: string, employee: number) => void
   onRemove: (shift: string, employee: number) => void
+  /** "?": who may work this shift, and why not (5.5) */
+  onAsk: (shift: string) => void
 }
 
 /** One week of the hand-made schedule (5.3, A21): the engine's layout
  *  (D58), with people that can be dragged, shifts to drop them on, and the
  *  same changes by buttons, for the keyboard and for a phone. */
-export function EditWeekTable({ week, kinds, draft, handMade, marks, names, onAdd, onRemove }: Props) {
+export function EditWeekTable({ week, kinds, draft, handMade, marks, names, onAdd, onRemove, onAsk }: Props) {
   const shifts = new Map(draft.shifts.map((s) => [s.id, s]))
   return (
     <Table withTableBorder withColumnBorders className={classes.table}>
@@ -80,12 +82,17 @@ export function EditWeekTable({ week, kinds, draft, handMade, marks, names, onAd
                       </ul>
                       <Group gap={4} justify="space-between" wrap="nowrap">
                         <Missing count={shift.wanted - staff.length} belowMin={staff.length < shift.min} />
-                        <AddMenu
-                          shift={id}
-                          options={draft.employees.filter((e) => !staff.includes(e.id))}
-                          names={names}
-                          onAdd={(employee) => onAdd(id, employee)}
-                        />
+                        <Group gap={2} wrap="nowrap">
+                          <ActionIcon size="xs" variant="subtle" aria-label={`למה לא? ${id}`} onClick={() => onAsk(id)}>
+                            ?
+                          </ActionIcon>
+                          <AddMenu
+                            shift={id}
+                            options={draft.employees.filter((e) => !staff.includes(e.id))}
+                            names={names}
+                            onAdd={(employee) => onAdd(id, employee)}
+                          />
+                        </Group>
                       </Group>
                     </ShiftDrop>
                   )
