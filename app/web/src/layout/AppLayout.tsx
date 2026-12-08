@@ -1,6 +1,7 @@
 import { AppShell, Button, FileButton, Group, Text, Title } from '@mantine/core'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth, useMe } from '../auth/authContext.ts'
+import { SaveProblems } from '../documents/SaveProblems.tsx'
 import { useOpenedResult } from '../load/openedResult.ts'
 
 const pages = [
@@ -73,6 +74,7 @@ export function AppLayout() {
       </AppShell.Header>
 
       <AppShell.Main>
+        <SaveProblems />
         <Outlet />
       </AppShell.Main>
     </AppShell>

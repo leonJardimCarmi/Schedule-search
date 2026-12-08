@@ -7,6 +7,7 @@ import { AuthLayout } from './auth/AuthLayout.tsx'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { RequireSignIn } from './auth/RequireSignIn.tsx'
 import { SignUpPage } from './auth/SignUpPage.tsx'
+import { BusinessData } from './documents/BusinessData.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
@@ -31,34 +32,40 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    // Everything else is behind signing in (the user's choice)
+    // Everything else is behind signing in (the user's choice), with the
+    // business's work loaded from its account (step 6.4)
     Component: RequireSignIn,
     children: [
       {
-        path: '/',
-        Component: AppLayout,
+        Component: BusinessData,
         children: [
-          { index: true, Component: HomePage },
-          { path: 'schedules', Component: SchedulesPage },
-          { path: 'schedules/:rank', Component: SchedulePage },
           {
-            // "בניית סידור" (stage 4, A18): a tab per address
-            path: 'build',
-            Component: BuildLayout,
+            path: '/',
+            Component: AppLayout,
             children: [
-              { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
-              { path: 'period', Component: PeriodTab },
-              { path: 'employees', Component: EmployeesTab },
-              { path: 'shifts', Component: ShiftsTab },
-              { path: 'availability', Component: AvailabilityTab },
-              { path: 'rules', Component: RulesTab },
-              { path: 'run', Component: RunTab },
-              { path: 'edit', Component: EditTab },
+              { index: true, Component: HomePage },
+              { path: 'schedules', Component: SchedulesPage },
+              { path: 'schedules/:rank', Component: SchedulePage },
+              {
+                // "בניית סידור" (stage 4, A18): a tab per address
+                path: 'build',
+                Component: BuildLayout,
+                children: [
+                  { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
+                  { path: 'period', Component: PeriodTab },
+                  { path: 'employees', Component: EmployeesTab },
+                  { path: 'shifts', Component: ShiftsTab },
+                  { path: 'availability', Component: AvailabilityTab },
+                  { path: 'rules', Component: RulesTab },
+                  { path: 'run', Component: RunTab },
+                  { path: 'edit', Component: EditTab },
+                ],
+              },
+              // The address of step 3.4, before the page had tabs
+              { path: 'run', element: createElement(Navigate, { to: '/build/run', replace: true }) },
+              { path: '*', Component: NotFoundPage },
             ],
           },
-          // The address of step 3.4, before the page had tabs
-          { path: 'run', element: createElement(Navigate, { to: '/build/run', replace: true }) },
-          { path: '*', Component: NotFoundPage },
         ],
       },
     ],

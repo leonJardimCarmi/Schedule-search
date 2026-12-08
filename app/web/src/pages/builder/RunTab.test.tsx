@@ -33,7 +33,7 @@ describe('the search tab', () => {
     fakeServer().answer('GET /api/runs/current', noRun)
     const user = userEvent.setup()
     const { router } = renderApp('/')
-    await user.click(screen.getByRole('link', { name: 'בניית סידור' }))
+    await user.click(await screen.findByRole('link', { name: 'בניית סידור' }))
     expect(router.state.location.pathname).toBe('/build/period')
     await user.click(screen.getByRole('tab', { name: 'חיפוש' }))
     expect(router.state.location.pathname).toBe('/build/run')

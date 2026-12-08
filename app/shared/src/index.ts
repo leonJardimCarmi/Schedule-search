@@ -10,6 +10,7 @@ export type * from './generated/result.ts'
 export { SUPPORTED_FORMAT_VERSION } from './version.ts'
 export { PROGRESS_EVENTS, type ProgressEvent, type ProgressEventName } from './progress.ts'
 export type * from './api.ts'
+export { DOCUMENT_KINDS } from './api.ts'
 export { MAX_ERRORS, type SchemaError } from './ajv.ts'
 export { checkResult, readResult, type ResultCheck, type ResultProblem } from './validate.ts'
 // The problem file (the engine's input) has names of its own that clash with

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer } from '../../test/fakeServer.ts'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, reopenNext } from '../../test/render.tsx'
 import cafeProblemText from '../../../../../data/cafe_december.json?raw'
 import cafeResultText from '../../../../../contract/examples/cafe_december.result.json?raw'
 
@@ -44,13 +44,14 @@ describe('the period', () => {
 })
 
 describe('the problem stays', () => {
-  it('after the app is closed and opened again (it is kept in the browser)', async () => {
+  it('after the app is closed and opened again (it is kept in the account)', async () => {
     const first = openBuild()
     const last = await screen.findByLabelText('היום האחרון')
     await first.user.clear(last)
     await first.user.type(last, '2027-01-10')
     first.unmount()
 
+    reopenNext()
     openBuild()
     expect(await screen.findByLabelText('היום האחרון')).toHaveValue('2027-01-10')
   })

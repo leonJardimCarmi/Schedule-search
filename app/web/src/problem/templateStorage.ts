@@ -1,6 +1,6 @@
-// The manager's week template, kept in the browser (A18) until it moves to
-// the manager's account (stage 6). As draftStorage.ts: in try/catch, and
-// what cannot be trusted is ignored.
+// The manager's week template: in the business's account since step 6.4,
+// and before that in the browser (A18), from where it can be moved once
+// (6.4c). As draftStorage.ts: what cannot be trusted is ignored.
 import { isTemplateShaped, type WeekTemplate } from './template.ts'
 
 const KEY = 'schedule-search:week-template'
@@ -9,11 +9,15 @@ export function readTemplate(): WeekTemplate | null {
   try {
     const text = window.localStorage.getItem(KEY)
     if (text === null) return null
-    const value: unknown = JSON.parse(text)
-    return isTemplateShaped(value) ? value : null
+    return asTemplate(JSON.parse(text))
   } catch {
     return null
   }
+}
+
+/** The template, if the value has its shape */
+export function asTemplate(value: unknown): WeekTemplate | null {
+  return isTemplateShaped(value) ? value : null
 }
 
 export function saveTemplate(template: WeekTemplate): void {

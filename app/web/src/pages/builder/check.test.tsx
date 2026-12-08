@@ -2,9 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Draft } from '../../problem/draft.ts'
-import { saveDraft } from '../../problem/draftStorage.ts'
 import { fakeServer } from '../../test/fakeServer.ts'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, seedDraft } from '../../test/render.tsx'
 
 const draft: Draft = {
   period: { start: '2026-12-06', end: '2026-12-07' },
@@ -19,7 +18,7 @@ const draft: Draft = {
 let server: ReturnType<typeof fakeServer>
 
 function openSearch(problem: Draft) {
-  saveDraft({ draft: problem, fileName: null })
+  seedDraft({ draft: problem, fileName: null })
   server = fakeServer()
   server.answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
   const user = userEvent.setup()

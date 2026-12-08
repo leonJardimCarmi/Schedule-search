@@ -4,12 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import cafeProblem from '../../../../../data/cafe_december.json'
 import week from '../../../../../data/example_week.json'
 import type { Draft } from '../../problem/draft.ts'
-import { saveDraft } from '../../problem/draftStorage.ts'
-import { readHandMade } from '../../manual/handMadeStorage.ts'
 import { fakeServer, type FakeServer } from '../../test/fakeServer.ts'
 import weekCheck from '../../manual/fixtures/week_check.result.json'
 import weekExplain from '../../manual/fixtures/week_explain.result.json'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, savedHandMade, seedDraft } from '../../test/render.tsx'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -18,7 +16,7 @@ let server: FakeServer
 /** The app with this problem being built, and the café result open (it opens by itself, A7).
  *  A check answers with the engine's check of the week (manual/fixtures). */
 function open(path: string, problem: Draft = cafeProblem as Draft) {
-  saveDraft({ draft: problem, fileName: 'cafe_december.json' })
+  seedDraft({ draft: problem, fileName: 'cafe_december.json' })
   server = fakeServer()
   server.answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
   server.answer('POST /api/check', { status: 200, body: weekCheck })
@@ -36,7 +34,7 @@ describe('the hand-made schedule', () => {
     await user.click(await screen.findByRole('button', { name: 'ערוך את הסידור הזה' }))
     expect(router.state.location.pathname).toBe('/build/edit')
     expect(await screen.findByText(/התחיל מסידור 2 של cafe_december\.result\.json\./)).toBeInTheDocument()
-    expect(readHandMade()?.from).toEqual({ name: 'cafe_december.result.json', rank: 2 })
+    expect(savedHandMade()?.from).toEqual({ name: 'cafe_december.result.json', rank: 2 })
     expect(screen.queryByText('הסידור לא מתאים לבעיה')).not.toBeInTheDocument()
   })
 
@@ -48,7 +46,7 @@ describe('the hand-made schedule', () => {
     await user.click(await screen.findByRole('button', { name: 'ערוך את הסידור הזה' }))
     expect(screen.getByText('להחליף את הסידור הידני שכבר יש?')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'כן, להחליף' }))
-    expect(readHandMade()?.from?.rank).toBe(3)
+    expect(savedHandMade()?.from?.rank).toBe(3)
   })
 
   it('a schedule of another problem: said', async () => {
@@ -85,7 +83,7 @@ describe('the hand-made schedule', () => {
     await user.click(await screen.findByRole('button', { name: 'התחל מסידור ריק' }))
     await user.click(screen.getByRole('button', { name: 'מחק את הסידור הידני' }))
     await user.click(screen.getByRole('button', { name: 'כן, למחוק' }))
-    expect(readHandMade()).toBeNull()
+    expect(savedHandMade()).toBeNull()
     expect(screen.getByText(/עוד אין סידור ידני/)).toBeInTheDocument()
   })
 })
@@ -124,7 +122,7 @@ describe('changing the hand-made schedule (5.3), and the check after every chang
     const { user } = await openWeek()
     const before = checked().length
     await user.click(screen.getByRole('button', { name: `הסר את ${name(102)} מ־MON-M` }))
-    expect(readHandMade()?.assignments['MON-M']).toEqual([101])
+    expect(savedHandMade()?.assignments['MON-M']).toEqual([101])
     await waitFor(() => expect(checked().length).toBe(before + 1))
     expect(checked().at(-1)).toMatchObject({ assignments: { 'MON-M': [101] } })
   })
@@ -133,7 +131,7 @@ describe('changing the hand-made schedule (5.3), and the check after every chang
     const { user } = await openWeek()
     await user.click(screen.getByRole('button', { name: 'הוסף עובד ל־SUN-E' }))
     await user.click(await screen.findByRole('menuitem', { name: name(103) }))
-    expect(readHandMade()?.assignments['SUN-E']).toEqual([102, 103])
+    expect(savedHandMade()?.assignments['SUN-E']).toEqual([102, 103])
   })
 
   it('changes close together are checked once: the last one', async () => {

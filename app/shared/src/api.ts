@@ -102,6 +102,29 @@ export interface Me {
 /** Why a new password was refused (weakPassword) */
 export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
 
+/** A business's work, kept in the server (A22, step 6.4): one document of each kind */
+export const DOCUMENT_KINDS = ['draft', 'template', 'handMade', 'inUse'] as const
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
+
+/** GET /api/documents/:kind */
+export interface StoredDocument<T = unknown> {
+  content: T
+  /** Grows by one with every save; 0 means nothing is saved */
+  version: number
+  updatedAt: string
+}
+
+/** PUT /api/documents/:kind: the new content, and the version it was made from (0 if new) */
+export interface SaveDocumentRequest<T = unknown> {
+  content: T
+  version: number
+}
+
+/** The answer to a save: the document's new version */
+export interface DocumentSaved {
+  version: number
+}
+
 /** Every error from /api: a code the site turns into words (A4), and English for the log */
 export interface ApiError {
   error: ApiErrorCode
@@ -116,6 +139,8 @@ export interface ApiError {
   passwordProblem?: PasswordProblem
   /** tooManyAttempts: how long to wait (also in the Retry-After header) */
   retryAfterSeconds?: number
+  /** versionConflict: the version saved now, by someone else (0: deleted) */
+  currentVersion?: number
 }
 
 export type ApiErrorCode =
@@ -123,16 +148,19 @@ export type ApiErrorCode =
   | 'invalidProblem' // 400: the problem does not match problem.schema.json
   | 'invalidSchedule' // 400: the hand-made schedule does not match schedule.schema.json
   | 'invalidField' // 400: one field of the request is not right (field says which)
+  | 'invalidDocument' // 400: a document that is not what its kind must be
   | 'weakPassword' // 400: the new password is too short, too long, or too common (passwordProblem)
   | 'notSignedIn' // 401: no session, or it has ended: sign in
   | 'wrongSignIn' // 401: the email or the password is wrong (never says which)
   | 'notAllowed' // 403: signed in, but this role may not do it
   | 'badOrigin' // 403: a request that changes something, sent from another site
   | 'notFound' // 404: no such address
+  | 'noDocument' // 404: nothing of this kind is saved yet
   | 'noRun' // 404: no search was started yet
   | 'runInProgress' // 409: another search is running (one at a time, A13)
   | 'notRunning' // 409: stop, but the search has already ended
   | 'stillRunning' // 409: the result, but the search has not ended yet
+  | 'versionConflict' // 409: someone else saved the document in the meantime (currentVersion)
   | 'emailTaken' // 409: there is already an account with this email
   | 'businessCodeTaken' // 409: another business has this code
   | 'tooManyAttempts' // 429: too many wrong passwords, or new businesses: wait (retryAfterSeconds)

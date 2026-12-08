@@ -1,6 +1,7 @@
-// The problem being built, kept in the browser (A18) until there are users
-// and a database (stage 6), as the chosen schedule is (A11): every access in
-// try/catch, and what cannot be read is ignored rather than trusted.
+// The problem being built: in the business's account since step 6.4
+// (documents/), and before that in the browser (A18), from where it can be
+// moved to the account once (6.4c). What cannot be read is ignored rather
+// than trusted.
 import { isDraftShaped, type Draft } from './draft.ts'
 
 const KEY = 'schedule-search:draft'
@@ -15,14 +16,18 @@ export function readDraft(): StoredDraft | null {
   try {
     const text = window.localStorage.getItem(KEY)
     if (text === null) return null
-    const value: unknown = JSON.parse(text)
-    if (typeof value !== 'object' || value === null) return null
-    const { draft, fileName } = value as Partial<StoredDraft>
-    if (!isDraftShaped(draft)) return null
-    return { draft, fileName: typeof fileName === 'string' ? fileName : null }
+    return asStoredDraft(JSON.parse(text))
   } catch {
     return null
   }
+}
+
+/** The problem and its file name, if the value has their shape */
+export function asStoredDraft(value: unknown): StoredDraft | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { draft, fileName } = value as Partial<StoredDraft>
+  if (!isDraftShaped(draft)) return null
+  return { draft, fileName: typeof fileName === 'string' ? fileName : null }
 }
 
 export function saveDraft(stored: StoredDraft): void {

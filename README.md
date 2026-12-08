@@ -2,9 +2,11 @@
 
 A C++ engine that builds the **best possible work schedule** for a business: who works which shift, given each employee's availability and the business's own rules.
 
-The rules are not hard-coded. Each business describes its week in a JSON file: the shifts, how many people each shift needs, who is available when, and which rules apply (rest between shifts, consecutive days, double shifts…). The engine searches the space of possible schedules with **depth-first search (DFS) and backtracking**.
+The rules are not hard-coded. Each business describes its week in a JSON file: the shifts, how many people each shift needs, who is available when, and which rules apply (rest between shifts, consecutive days, double shifts…). The engine searches the space of possible schedules with **depth-first search (DFS) and backtracking**, and **Branch & Bound** to find the best one.
 
-> **Status:** the search, all hard rules and the CSV import work (stages 0–3 of the [plan](PLAN.md)). Today the engine returns the first legal schedule it finds. Scoring and finding the *best* schedule (stage 5) are next on the roadmap.
+Around the engine there is a **web app** for the manager ([`app/`](app/README.md)): build the problem in tabs, run the search and watch it improve live, compare the best schedules, and edit one by drag and drop while the engine checks every change. The app talks to the engine only through a JSON [contract](contract/CONTRACT.md), so the engine stays a plain command-line program.
+
+> **Status:** the engine is complete (stages 0–8 of the [plan](PLAN.md)). The web app works end to end: building a problem, searching, choosing a schedule, and editing it by hand (app stages 0–5). **Now:** accounts and roles (app stage 6). See [where we are](#where-we-are).
 
 ---
 
@@ -12,8 +14,8 @@ The rules are not hard-coded. Each business describes its week in a JSON file: t
 
 Scheduling is a search problem. Every shift is a decision ("which group of people works here?"), and every decision limits the ones after it. The engine works in two phases:
 
-1. **Find a legal schedule.** DFS walks through the shifts in chronological order and tries groups of employees for each one. If a rule is broken, that branch is cut immediately and the search backtracks. *(done)*
-2. **Find the best schedule.** Every legal schedule gets a score (preferred shifts honored, fair split of shifts, shifts staffed to the wanted level, few doubles…). A **Branch & Bound** search keeps the best score found so far and prunes any branch that cannot beat it. The output is the top-ranked schedule, or a list of the top N. *(planned)*
+1. **Find a legal schedule.** DFS picks the hardest shift first and tries groups of employees for it. If a rule is broken, that branch is cut immediately and the search backtracks.
+2. **Find the best schedule.** Every legal schedule gets a score (preferred shifts honored, fair split of shifts, shifts staffed to the wanted level, few doubles…). A **Branch & Bound** search keeps the best score found so far and prunes any branch that cannot beat it. The output is the top-ranked schedule and a list of the next best ones, each different enough to be a real alternative.
 
 ### Why C++
 
@@ -31,7 +33,7 @@ Every business has different rules, and they change over time. Some places need 
 | Kind | Meaning | Example | Effect on the search |
 |---|---|---|---|
 | **Hard** | Must never be broken | 10 hours of rest between shifts | The branch is cut immediately |
-| **Soft** | Should be respected when possible | Give people their *preferred* shifts | Lowers the schedule's score (stage 5) |
+| **Soft** | Should be respected when possible | Give people their *preferred* shifts | Lowers the schedule's score |
 
 The challenge is checking all of these inside a hot search loop without turning the solver into one giant `if` statement, while keeping rules easy to add, remove, or turn off per business.
 
@@ -44,10 +46,17 @@ class Constraint {
 public:
     virtual ~Constraint() = default;
     // May employee `emp` be added to shift `shift`, given what is already assigned?
-    virtual bool allows(const Problem& problem, const State& state, int emp, int shift) const = 0;
+    bool allows(const Problem& problem, const State& state, int emp, int shift) const;
+    // The same question for a person: nothing if allowed, otherwise the reason in words.
+    std::optional<std::string> whyNot(const Problem& problem, const State& state, int emp, int shift) const;
     virtual const char* name() const = 0;
+protected:
+    // The rule itself, written once for both questions. Builds text only when `why` is not null.
+    virtual bool check(const Problem&, const State&, int emp, int shift, std::string* why) const = 0;
 };
 ```
+
+The search calls `allows()` millions of times and never builds a string; `--explain` and the app call `whyNot()` and get the same rule's reason, so the answer and its explanation can never disagree.
 
 ```cpp
 bool Solver::allowed(int emp, int shift) const {
@@ -76,7 +85,7 @@ Adding a new rule means writing one class and one line in the factory. The solve
 
 **3. Static checks are moved out of the loop.** Availability and role never change while searching, so they aren't `Constraint`s at all. They're used once to build a *candidate table* (`shift → employees who could work it`), and the search only ever looks at those candidates.
 
-**4. Soft rules will become a score, not a filter.** Hard rules answer yes or no. Soft rules will add penalties to a scoring function, and Branch & Bound will use the scores to find the best schedule (stage 5). Some soft preferences already shape the search order: for example, employees for whom a shift would create a double shift are tried **last**, so doubles are used only when there is no other way.
+**4. Soft rules are a score, not a filter.** Hard rules answer yes or no. Each soft rule is also a class (`SoftRule`) that counts its violations, and the score is their weighted sum. Each soft rule can also give a **lower bound**: the least it will cost in any completion of the partial schedule. Branch & Bound adds these up and prunes a branch that cannot beat the best schedule found so far. Soft preferences also shape the search order: for example, employees for whom a shift would create a double shift are tried **last**, so doubles are used only when there is no other way.
 
 ---
 
@@ -109,7 +118,7 @@ nextShift()                            fill(s, next, target)
 | `max-shifts` | Personal limit per employee (a double counts as two shifts) |
 | `max-consecutive-days` | Optional. A shift counts on the day it starts, so 5 night shifts Sun–Thu are 5 days, not 6 |
 
-`minShifts` (an employee's wish for at least N shifts) is deliberately **not** a hard rule: a "must reach at least" rule can't be checked at each assignment, and one person's wish should not turn the answer into "no schedule". It is reported in the output today (`(below minimum 3)`) and becomes a penalty in the score in stage 5.
+`minShifts` (an employee's wish for at least N shifts) is deliberately **not** a hard rule: a "must reach at least" rule can't be checked at each assignment, and one person's wish should not turn the answer into "no schedule". It is a penalty in the score instead (`below-min-shifts`).
 
 ---
 
@@ -320,11 +329,46 @@ python3 tools/anonymize.py data/private/real.json data/demo.json
 
 **The main example** (D65): `data/cafe_december.json`, written by `python3 tools/make_showcase.py`: a café over three weeks of December, 12 employees with every kind of availability the engine knows (evenings only, weekends only, mornings only, night guards, a vacation, exam days, a split day, a new hire, approved doubles, preferred shifts, minimum and maximum shifts), 7 kinds of shifts (a Friday-only row, a night across midnight, a one-day event), and one shift for each reason it cannot be staffed. Its result as JSON is `contract/examples/cafe_december.result.json`.
 
+## The web app
+
+The manager's side of the engine, in Hebrew (right to left), in [`app/`](app/README.md). It never calls the engine's code: the server runs the engine as a separate process, exactly like a user at the command line, and everything between them is JSON described by the [contract](contract/CONTRACT.md).
+
+```
+browser ──problem──► server (Node + Fastify) ──runs──► schedule_search
+   ▲                    │  ◄── progress lines (stderr, --progress)
+   └── live progress ───┤  ◄── result (stdout, --json -)
+       (SSE)            └── "stop" ──► stdin (--stop-on-stdin)
+```
+
+What it does today:
+- **Build a problem** in tabs instead of writing JSON: the period, employees and roles, shifts from a regular week, availability in an employee-by-day grid, rules and weights. Every issue is listed in Hebrew before the search, with a link to the field that fixes it.
+- **Search** and watch the best score improve live; stop it at any time and keep the best schedule so far.
+- **Compare** the best schedules: the weekly table, the score per rule, what differs from the best, and the shifts nobody can work and why. Choose the one in use.
+- **Edit by hand** with drag and drop (or the keyboard). After every change the engine checks the schedule in milliseconds, marks what breaks a rule (nothing is blocked), and answers "why can't she work this shift?".
+- **Accounts** *(in progress)*: a business with an owner, managers and employees, each with their own sign-in.
+
+To run it, with the engine built (Release) and [Node.js](https://nodejs.org) 24.15 or newer:
+```powershell
+cd app
+npm install
+npm start        # http://127.0.0.1:3000
+```
+
+Every screen that shows a result is tested against the engine's own console output for the same file, and the server is tested both against a fake engine and against the real one.
+
 ## Tech stack
 
+**Engine**
 - **C++17**, CMake
 - [nlohmann/json](https://github.com/nlohmann/json) for parsing input
 - [Catch2](https://github.com/catchorg/Catch2) for unit tests (time periods across midnight, dates, loader diagnostics, availability, state, every constraint, the solver on small cases with known answers)
+
+**App**
+- **TypeScript**, npm workspaces (`web`, `server`, `shared`)
+- **Web:** React, Vite, [Mantine](https://mantine.dev), React Router, dnd-kit
+- **Server:** Node, Fastify, SQLite (`node:sqlite`)
+- **Contract:** JSON Schema; the TypeScript types are generated from it, and every file is checked against it with Ajv
+- **Tests:** Vitest and Testing Library
 
 ## Project structure
 
@@ -338,12 +382,18 @@ tests/              Catch2 unit tests
   golden/           the golden output: inputs/ and expected/ (tools/golden.sh)
 data/               example inputs (data/private/: real data, not in Git)
 tools/              generate_problem.py, benchmark.py, anonymize.py, golden.sh, check_contract.py, make_showcase.py
-contract/           the JSON result for apps: result.schema.json, examples/ (stage 8)
-PLAN.md             roadmap and status of each stage (Hebrew)
-DECISIONS.md        design decisions D1–D63 and the reasoning behind them (Hebrew)
+contract/           the JSON contract for apps: CONTRACT.md, three JSON Schemas, examples/ (stage 8)
+app/                the web app (see app/README.md)
+  web/              the site: React, Vite, Mantine
+  server/           the API, the database, and running the engine
+  shared/           types generated from the contract
+PLAN.md             the engine's roadmap and status of each stage (Hebrew)
+DECISIONS.md        design decisions and the reasoning behind them (Hebrew)
 ```
 
-## Roadmap
+## Where we are
+
+### The engine: complete
 
 | Stage | | Status |
 |---|---|---|
@@ -357,6 +407,23 @@ DECISIONS.md        design decisions D1–D63 and the reasoning behind them (Heb
 | 7 | Manual edits: `--save` a schedule, `--check` a hand-made one against every rule (marked, not blocked), and `--compare` it with the engine's | ✅ |
 | 8 | The contract for apps: the whole result as JSON (`--json`), also for `--check`, `--compare` and `--explain`; JSON Schemas for the result and the inputs; progress lines and stopping a search | ✅ |
 
+### The app: 📍 stage 6
+
+| Stage | | Status |
+|---|---|---|
+| 0 | Setup: workspaces, types generated from the contract, tests, CI | ✅ |
+| 1 | The first screen: the weekly table from a saved result, checked against the engine's console output | ✅ |
+| 2 | The schedules: the main page with the schedule in use, comparing schedules, score per rule, changes from the best, holes and their reasons | ✅ |
+| 3 | The server: runs the engine, live progress (SSE), stopping a search, one program at one address (`npm start`) | ✅ |
+| 4 | Building a problem: period, employees, shifts from a regular week, availability, rules and weights, a check before the search | ✅ |
+| 5 | Editing by hand: drag and drop, the engine checks after every change, "why not?", a hand-made schedule in use | ✅ |
+| 6 | **Users:** a database, accounts with roles (owner, manager, employee), signing in, the work saved to the account instead of the browser | 🔶 database, accounts and sign-in done; moving the saved work to the account in progress |
+| 7 | The phone app for employees: my shifts and my statistics, then submitting availability | ⬜ |
+| 8 | Screenshot tests in a real browser, and a desktop app (only if needed) | ⬜ |
+| 9 | Design: the finished app designed in Figma, applied through one theme file | ⬜ |
+
 ## Continuous integration
 
-Every push is built and tested on Windows, Linux and macOS by GitHub Actions (`.github/workflows/build.yml`): a Release build with CMake, all unit tests with `ctest`, the golden output (`tools/golden.sh`), the JSON results against the contract (on Linux), and one run of the program on the example week. The results are in the repository's **Actions** tab.
+Every push is built and tested by GitHub Actions; the results are in the repository's **Actions** tab.
+- **Engine** (`.github/workflows/build.yml`), on Windows, Linux and macOS: a Release build with CMake, all unit tests with `ctest`, the golden output (`tools/golden.sh`), the JSON results against the contract (on Linux), and one run of the program on the example week.
+- **App** (`.github/workflows/app.yml`): the generated types against the contract, lint, type checks, all the tests (it builds the engine first, so the server's tests run against the real one), and the site's build.

@@ -1,57 +1,76 @@
 import { readResult, type ScheduleSearchResult } from '@schedule-search/shared'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { BUILT_IN_NAME, loadBuiltInExample } from './builtInExample.ts'
-import { readChosen, saveChosen } from './chosenSchedule.ts'
+import type { InUse } from './inUse.ts'
 import { OpenedResultContext, type Opened } from './openedResult.ts'
 
-/** Holds the open file for the whole app, and the schedule chosen in it.
- *  Opens the built-in example on the first render (A7); the header's button
- *  opens another one, and a search that ends opens its result (3.4). */
-export function OpenedResultProvider({ children }: { children: ReactNode }) {
-  const [opened, setOpened] = useState<Opened | null>(null)
-  // Choices made in this session, by file name; they are also saved (A11)
-  const [choices, setChoices] = useState<Record<string, number>>({})
+interface Props {
+  /** The business's result in use, as saved (null: none yet) */
+  inUse: InUse | null
+  /** Saves it in the business's account (documents/, step 6.4) */
+  save: (next: (current: InUse | null) => InUse | null) => void
+  children: ReactNode
+}
 
-  useEffect(() => {
-    let cancelled = false
-    loadBuiltInExample().then((check) => {
-      if (!cancelled) setOpened((current) => current ?? { fileName: BUILT_IN_NAME, check })
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+/**
+ * The result in use, and the schedule chosen in it (A10, A11), from the
+ * business's account. A new business has none: the main page offers to build
+ * one, or to look at the café as an example, which is never saved (the
+ * user's choice, 6.4). A file that cannot be read is shown with why, and is
+ * not saved either.
+ */
+export function OpenedResultProvider({ inUse, save, children }: Props) {
+  const [example, setExample] = useState<{ opened: Opened; chosen: number | null } | null>(null)
+  const [unreadable, setUnreadable] = useState<Opened | null>(null)
+
+  function adopt(fileName: string, result: ScheduleSearchResult) {
+    setExample(null)
+    setUnreadable(null)
+    save(() => ({ fileName, result, chosenRank: null }))
+  }
 
   async function openFile(file: File) {
-    // The file is read here in the browser; it is not sent anywhere
-    setOpened({ fileName: file.name, check: readResult(await file.text()) })
+    // The file is read here in the browser, and saved only if it is a result
+    const check = readResult(await file.text())
+    if (check.ok) adopt(file.name, check.result)
+    else setUnreadable({ fileName: file.name, check })
   }
 
-  function showResult(name: string, result: ScheduleSearchResult) {
-    setOpened({ fileName: name, check: { ok: true, result } })
+  async function showExample() {
+    const check = await loadBuiltInExample()
+    setUnreadable(null)
+    setExample({ opened: { fileName: BUILT_IN_NAME, check }, chosen: null })
   }
 
-  const fileName = opened?.fileName
-  // This session's choice for the open file, or the one saved before
-  const saved = useMemo(
-    () => (fileName === undefined ? null : (choices[fileName] ?? readChosen(fileName))),
-    [fileName, choices],
-  )
+  const saved: Opened | null = inUse && { fileName: inUse.fileName, check: { ok: true, result: inUse.result } }
+  const opened = unreadable ?? example?.opened ?? saved
+  const isExample = !unreadable && example !== null
+  const chosen = isExample ? example.chosen : (inUse?.chosenRank ?? null)
 
-  // A saved rank that this file does not have (a file opened again after
-  // the engine made fewer schedules) falls back to the best one
+  // A chosen rank that the result does not have falls back to the best one
   const ranks = opened?.check.ok ? opened.check.result.schedules.map((s) => s.rank) : []
-  const chosenByManager = saved !== null && ranks.includes(saved)
-  const chosenRank = chosenByManager ? saved : 1
+  const chosenByManager = chosen !== null && ranks.includes(chosen)
+  const chosenRank = chosenByManager ? chosen : 1
 
   function choose(rank: number) {
-    if (fileName === undefined) return
-    saveChosen(fileName, rank)
-    setChoices((current) => ({ ...current, [fileName]: rank }))
+    if (isExample) setExample((current) => current && { ...current, chosen: rank })
+    else if (!unreadable) save((current) => current && { ...current, chosenRank: rank })
   }
 
   return (
-    <OpenedResultContext.Provider value={{ opened, openFile, showResult, chosenRank, chosenByManager, choose }}>
+    <OpenedResultContext.Provider
+      value={{
+        opened,
+        openFile,
+        showResult: adopt,
+        chosenRank,
+        chosenByManager,
+        choose,
+        isExample,
+        showExample,
+        closeExample: () => setExample(null),
+      }}
+    >
       {children}
     </OpenedResultContext.Provider>
   )

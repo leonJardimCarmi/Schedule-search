@@ -1,9 +1,10 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { databasePath, openDatabase } from './database.ts'
+import { migrate, readMigrations } from './migrate.ts'
 
 const now = '2026-12-08T10:00:00.000Z'
 
@@ -124,6 +125,30 @@ describe('openDatabase on a file', () => {
     expect(again.prepare('SELECT code FROM businesses').get()).toEqual({ code: 'cafe-tlv' })
     expect(again.prepare('PRAGMA journal_mode').get()).toEqual({ journal_mode: 'wal' })
     again.close()
+  })
+})
+
+describe('a database from before a new migration', () => {
+  let folder: string
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'database-'))
+  })
+  afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+  it('gets the new tables when it opens, and keeps its data', () => {
+    const path = join(folder, 'app.db')
+    // A database as the server of step 6.1 left it: only migration 001
+    const old = new DatabaseSync(path)
+    migrate(old, readMigrations(new URL('./migrations/', import.meta.url)).slice(0, 1))
+    addBusiness(old)
+    old.close()
+
+    const db = openDatabase(path)
+    const migrations = db.prepare('SELECT id FROM migrations ORDER BY id').all()
+    expect(migrations.map((row) => row.id)).toEqual([1, 2])
+    expect(db.prepare('SELECT code FROM businesses').get()).toEqual({ code: 'cafe-tlv' })
+    expect(db.prepare('SELECT count(*) AS n FROM business_documents').get()).toEqual({ n: 0 })
+    db.close()
   })
 })
 

@@ -2,20 +2,19 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Draft } from '../../problem/draft.ts'
-import { readDraft, saveDraft } from '../../problem/draftStorage.ts'
 import { fakeServer } from '../../test/fakeServer.ts'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, savedDraft, seedDraft } from '../../test/render.tsx'
 
 /** The availability tab, for a week that starts on Sunday 6.12.2026 */
 function openAvailability(employees: Draft['employees'] = [{ id: 101, name: 'Dana' }, { id: 102, name: 'Avi' }]) {
-  saveDraft({ draft: { period: { start: '2026-12-06', end: '2026-12-12' }, employees, shifts: [] }, fileName: null })
+  seedDraft({ draft: { period: { start: '2026-12-06', end: '2026-12-12' }, employees, shifts: [] }, fileName: null })
   fakeServer().answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
   const user = userEvent.setup()
   renderApp('/build/availability')
   return user
 }
 
-const dana = () => readDraft()!.draft.employees[0]
+const dana = () => savedDraft()!.draft.employees[0]
 
 describe('the availability tab', () => {
   it('a click paints a whole day, and a second click clears it', async () => {
@@ -32,7 +31,7 @@ describe('the availability tab', () => {
     const user = openAvailability()
     await user.click(await screen.findByRole('radio', { name: /מעדיף/ }))
     await user.click(screen.getByRole('button', { name: 'Avi: מעדיף בכל התקופה' }))
-    expect(readDraft()!.draft.employees[1].availability).toHaveLength(7)
+    expect(savedDraft()!.draft.employees[1].availability).toHaveLength(7)
     const row = screen.getByRole('button', { name: 'Avi: מעדיף בכל התקופה' }).closest('tr')!
     expect(within(row).getAllByText('★')).toHaveLength(7)
     expect(within(row).getByText('7')).toBeInTheDocument() // days Avi may work

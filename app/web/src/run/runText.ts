@@ -45,6 +45,12 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'אחד השדות לא מתאים.'
     case 'tooManyAttempts':
       return 'יותר מדי ניסיונות. רגע, ונסה שוב.'
+    case 'invalidDocument':
+      return 'השרת לא שמר את השינוי, כי הוא לא תקין.'
+    case 'noDocument':
+      return 'עוד לא נשמר כלום.'
+    case 'versionConflict':
+      return 'מישהו אחר שמר שינוי בינתיים.'
     case 'notFound':
     case 'serverError':
       return 'משהו השתבש בשרת. הפרטים ב־log שלו.'

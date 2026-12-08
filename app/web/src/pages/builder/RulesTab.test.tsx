@@ -1,19 +1,18 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { readDraft, saveDraft } from '../../problem/draftStorage.ts'
 import { fakeServer } from '../../test/fakeServer.ts'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, savedDraft, seedDraft } from '../../test/render.tsx'
 
 function openRules() {
-  saveDraft({ draft: { period: { start: '2026-12-01', end: '2026-12-31' }, employees: [], shifts: [] }, fileName: null })
+  seedDraft({ draft: { period: { start: '2026-12-01', end: '2026-12-31' }, employees: [], shifts: [] }, fileName: null })
   fakeServer().answer('GET /api/runs/current', { status: 404, body: { error: 'noRun', message: '' } })
   const user = userEvent.setup()
   renderApp('/build/rules')
   return user
 }
 
-const draft = () => readDraft()!.draft
+const draft = () => savedDraft()!.draft
 
 describe('the rules tab', () => {
   it('an empty field shows the engine default, and is left out of the file', async () => {

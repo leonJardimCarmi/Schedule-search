@@ -1,9 +1,8 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { readDraft } from '../../problem/draftStorage.ts'
 import { fakeServer } from '../../test/fakeServer.ts'
-import { renderApp } from '../../test/render.tsx'
+import { renderApp, savedDraft } from '../../test/render.tsx'
 import cafeProblemText from '../../../../../data/cafe_december.json?raw'
 
 function openEmployees() {
@@ -24,7 +23,7 @@ describe('the employees tab', () => {
     await user.type(screen.getByLabelText('מקסימום משמרות, דנה לוי'), '5')
 
     expect(screen.getByText(/^עובד אחד\./)).toBeInTheDocument()
-    expect(readDraft()?.draft.employees).toEqual([{ id: 101, name: 'דנה לוי', roles: ['קופאית'], maxShifts: 5 }])
+    expect(savedDraft()?.draft.employees).toEqual([{ id: 101, name: 'דנה לוי', roles: ['קופאית'], maxShifts: 5 }])
   })
 
   it('says next to a field what is wrong with it', async () => {
@@ -43,7 +42,7 @@ describe('the employees tab', () => {
     const max = screen.getByLabelText('מקסימום משמרות, עובד 101')
     await user.type(max, '4')
     await user.clear(max)
-    expect(readDraft()?.draft.employees[0]).toEqual({ id: 101, name: '' })
+    expect(savedDraft()?.draft.employees[0]).toEqual({ id: 101, name: '' })
   })
 
   it('the employees of an opened file, and removing one only after saying yes', async () => {
@@ -70,6 +69,6 @@ describe('the employees tab', () => {
     await user.click(screen.getByRole('button', { name: 'הוסף עובד' }))
     await user.type(screen.getByRole('combobox', { name: 'תפקידים, עובד 213' }), 'cas')
     await user.click(await screen.findByRole('option', { name: 'cashier' }))
-    expect(readDraft()?.draft.employees.at(-1)).toEqual({ id: 213, name: '', roles: ['cashier'] })
+    expect(savedDraft()?.draft.employees.at(-1)).toEqual({ id: 213, name: '', roles: ['cashier'] })
   })
 })

@@ -23,7 +23,7 @@ export class ApiRequestError extends Error {
 export const SIGNED_OUT_EVENT = 'schedule-search:signed-out'
 
 export async function request<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
   signal?: AbortSignal,

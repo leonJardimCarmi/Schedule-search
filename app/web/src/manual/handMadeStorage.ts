@@ -26,7 +26,7 @@ export function saveHandMade(handMade: HandMade | null): void {
   }
 }
 
-function isHandMade(value: unknown): value is HandMade {
+export function isHandMade(value: unknown): value is HandMade {
   if (typeof value !== 'object' || value === null) return false
   const { assignments, from, fileName } = value as Partial<HandMade>
   return (

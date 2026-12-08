@@ -1,21 +1,34 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { newDraft, type Draft } from './draft.ts'
 import { DraftContext } from './draftContext.ts'
-import { readDraft, saveDraft, type StoredDraft } from './draftStorage.ts'
+import type { StoredDraft } from './draftStorage.ts'
 
-/** Holds the problem being built for the whole app, and saves every change
- *  in the browser, so it is there after a refresh or the next day (A18). */
-export function DraftProvider({ children }: { children: ReactNode }) {
-  const [stored, setStored] = useState<StoredDraft>(() => readDraft() ?? { draft: newDraft(new Date()), fileName: null })
+interface Props {
+  /** The business's problem, as saved (null: none yet) */
+  stored: StoredDraft | null
+  /** Saves a change in the business's account (documents/, step 6.4) */
+  save: (next: (current: StoredDraft | null) => StoredDraft | null) => void
+  children: ReactNode
+}
 
-  useEffect(() => saveDraft(stored), [stored])
+/** Holds the problem being built for the whole app (A18). Every change is
+ *  saved in the business's account, so it is there after a refresh, the
+ *  next day, and for the other managers. */
+export function DraftProvider({ stored, save, children }: Props) {
+  // Until something is changed, a new problem is shown and nothing is saved
+  const [fresh] = useState<StoredDraft>(() => ({ draft: newDraft(new Date()), fileName: null }))
+  const current = stored ?? fresh
 
   const value = {
-    draft: stored.draft,
-    fileName: stored.fileName,
-    change: (update: (draft: Draft) => Draft) => setStored((current) => ({ ...current, draft: update(current.draft) })),
-    replace: (draft: Draft, fileName: string | null) => setStored({ draft, fileName }),
-    reset: () => setStored({ draft: newDraft(new Date()), fileName: null }),
+    draft: current.draft,
+    fileName: current.fileName,
+    change: (update: (draft: Draft) => Draft) =>
+      save((now) => {
+        const base = now ?? fresh
+        return { ...base, draft: update(base.draft) }
+      }),
+    replace: (draft: Draft, fileName: string | null) => save(() => ({ draft, fileName })),
+    reset: () => save(() => ({ draft: newDraft(new Date()), fileName: null })),
   }
   return <DraftContext.Provider value={value}>{children}</DraftContext.Provider>
 }

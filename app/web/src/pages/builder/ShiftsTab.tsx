@@ -1,5 +1,6 @@
-import { Alert, Button, Card, Group, Stack, Table, Text } from '@mantine/core'
-import { useEffect, useState } from 'react'
+import { Alert, Button, Card, Group, Loader, Stack, Table, Text } from '@mantine/core'
+import { useState } from 'react'
+import { useSyncedDocument } from '../../documents/useSyncedDocument.ts'
 import { periodDays } from '../../problem/draft.ts'
 import { useDraft } from '../../problem/draftContext.ts'
 import { allRoles } from '../../problem/employees.ts'
@@ -12,7 +13,7 @@ import {
   updateShift,
 } from '../../problem/shifts.ts'
 import { emptyTemplate, shiftProblems, shiftsFromTemplate, templateIsValid, type WeekTemplate } from '../../problem/template.ts'
-import { readTemplate, saveTemplate } from '../../problem/templateStorage.ts'
+import { asTemplate } from '../../problem/templateStorage.ts'
 import { dayName, formatDayMonth } from '../../result/format.ts'
 import { ShiftFields } from './ShiftFields.tsx'
 import { TemplateEditor } from './TemplateEditor.tsx'
@@ -21,8 +22,10 @@ import { TemplateEditor } from './TemplateEditor.tsx'
  *  from it, and a change to any one of them (a holiday, a special day). */
 export function ShiftsTab() {
   const { draft, change } = useDraft()
-  const [template, setTemplate] = useState<WeekTemplate>(() => readTemplate() ?? emptyTemplate())
-  useEffect(() => saveTemplate(template), [template])
+  // The manager's default, kept in the business's account (step 6.4)
+  const [stored, saveTemplate] = useSyncedDocument<WeekTemplate>('template', asTemplate)
+  const [empty] = useState(emptyTemplate)
+  const template = (stored.status === 'ready' && stored.value) || empty
   const [confirmMake, setConfirmMake] = useState(false)
   const [openDate, setOpenDate] = useState<string | null>(null)
 
@@ -40,7 +43,13 @@ export function ShiftsTab() {
 
   return (
     <Stack>
-      <TemplateEditor template={template} onChange={setTemplate} roles={roles} />
+      {stored.status === 'ready' ? (
+        <TemplateEditor template={template} onChange={saveTemplate} roles={roles} />
+      ) : stored.status === 'loading' ? (
+        <Loader size="sm" aria-label="טוען את השבוע הרגיל" />
+      ) : (
+        <Alert color="red">לא הצלחנו לטעון את השבוע הרגיל מהשרת.</Alert>
+      )}
 
       <Card withBorder>
         <Stack>
