@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildApp } from './app.ts'
+import { databasePath, openDatabase } from './db/database.ts'
 import { findEngine, isDebugBuild } from './engine/findEngine.ts'
 import { repoRoot } from './paths.ts'
 
@@ -12,6 +13,18 @@ const engine = findEngine({ repoRoot })
 const dist = join(repoRoot, 'app', 'web', 'dist')
 const webRoot = existsSync(join(dist, 'index.html')) ? dist : undefined
 const app = buildApp({ logger: true, engine, webRoot })
+
+// The database (A22), brought up to date before the server starts. A server
+// that cannot open it does not start: it would lose what users save.
+const dbPath = databasePath()
+try {
+  const db = openDatabase(dbPath)
+  app.addHook('onClose', async () => db.close())
+  app.log.info(`database: ${dbPath}`)
+} catch (error) {
+  app.log.error(error, `cannot open the database: ${dbPath}`)
+  process.exit(1)
+}
 
 // Without an engine the server still starts: opening a saved result works
 // without one. Searching will not, and the log says why.

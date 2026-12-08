@@ -1,6 +1,9 @@
 # Installed packages: every machine runs npm install for its own system (A3)
 node_modules/
 
+# The server's database (A22): real people's accounts, never in Git
+server/data/
+
 # Build output
 dist/
 *.tsbuildinfo

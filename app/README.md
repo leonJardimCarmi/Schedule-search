@@ -22,8 +22,8 @@ the folder next to it, not from the internet.
 
 ## Using it
 
-You need [Node.js](https://nodejs.org) LTS (22 or newer), which comes with
-npm, and the engine built (in Visual Studio, x64-Release: much faster than
+You need [Node.js](https://nodejs.org) 24.15 or newer, which comes with npm
+(the server keeps its data with Node's own `node:sqlite`), and the engine built (in Visual Studio, x64-Release: much faster than
 Debug).
 
 ```powershell
@@ -61,6 +61,14 @@ itself, in the build folders, the faster Release build first:
 `ENGINE_PATH` (absolute, or relative to the repository). Without an engine
 the server still starts, `/api/health` says `"engine":"missing"`, and its log
 says every place it looked.
+
+The server keeps accounts and saved work in a SQLite database, one file:
+`server/data/app.db`, which Git ignores (it holds real people's accounts).
+To keep it elsewhere, set `DATABASE_PATH`. The server makes the file the
+first time, and brings its tables up to date each time it starts: every
+change to them is a numbered SQL file in `server/src/db/migrations/`, and
+only the ones the database has not had run. A new migration is a new file
+with the next number; one that is already in Git is never changed.
 
 In development the site sends every `/api/...` request to the server (Vite's
 proxy), so both look like one address to the browser. The server runs its
