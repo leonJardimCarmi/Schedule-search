@@ -1,6 +1,7 @@
 // The searches the server runs (A13, A15): one at a time, and the last one
 // stays in memory with all its progress events and its result, until the
-// next one starts. Knows nothing about HTTP (routes.ts does), so it is
+// next one starts. Each search belongs to the business that started it
+// (A22): only that business sees it. Knows nothing about HTTP (routes.ts does), so it is
 // tested on its own.
 import { randomUUID } from 'node:crypto'
 import {
@@ -30,8 +31,11 @@ export class Run {
   #engine: EngineRun | null = null
   #listeners = new Set<(message: RunMessage) => void>()
   #resolveFinished!: (outcome: RunOutcome) => void
+  /** The business that started it (A22) */
+  readonly businessId: number
 
-  constructor() {
+  constructor(businessId: number) {
+    this.businessId = businessId
     this.finished = new Promise((resolve) => (this.#resolveFinished = resolve))
   }
 
@@ -104,8 +108,8 @@ export class Run {
 export class RunInProgressError extends Error {}
 
 export interface Runner {
-  /** Starts a search. Throws RunInProgressError if one is running, or if the engine does not start. */
-  start(problem: unknown, options?: RunOptions): Promise<Run>
+  /** Starts a search for a business. Throws RunInProgressError if one is running, or if the engine does not start. */
+  start(businessId: number, problem: unknown, options?: RunOptions): Promise<Run>
   /** The search that runs now, or the last one */
   current(): Run | null
   /** Ends a search that runs, at once (when the server shuts down) */
@@ -117,10 +121,10 @@ export function createRunner(engine: EngineCommand): Runner {
   let busy = false // set before anything is awaited, so two requests at once cannot both start
 
   return {
-    async start(problem, options = {}) {
+    async start(businessId, problem, options = {}) {
       if (busy) throw new RunInProgressError('another search is running')
       busy = true
-      const run = new Run()
+      const run = new Run(businessId)
       try {
         run.attach(
           await startEngine({ engine, problem, options: engineOptions(options), onProgress: (e) => run.progress(e) }),

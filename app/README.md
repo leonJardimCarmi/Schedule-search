@@ -70,6 +70,12 @@ change to them is a numbered SQL file in `server/src/db/migrations/`, and
 only the ones the database has not had run. A new migration is a new file
 with the next number; one that is already in Git is never changed.
 
+Everything in the app is behind signing in. The first time, open the site and
+choose **פתיחת חשבון**: whoever signs up opens the business and is its owner.
+Passwords are kept only as scrypt hashes, and a sign-in lasts 30 days from the
+last time it was used. Once the server is behind HTTPS, set `COOKIE_SECURE=1`
+so the sign-in cookie never travels unencrypted.
+
 In development the site sends every `/api/...` request to the server (Vite's
 proxy), so both look like one address to the browser. The server runs its
 TypeScript directly (Node strips the types), with no build step, and listens

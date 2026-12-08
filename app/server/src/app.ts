@@ -2,6 +2,11 @@
 // it, so the tests can send it requests with app.inject(), with no network.
 import type { ApiError } from '@schedule-search/shared'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
+import type { DatabaseSync } from 'node:sqlite'
+import { authGuard } from './auth/guard.ts'
+import type { ScryptCost } from './auth/password.ts'
+import { authRoutes } from './auth/routes.ts'
+import { openDatabase } from './db/database.ts'
 import type { EngineLookup } from './engine/findEngine.ts'
 import { createChecker } from './runs/checker.ts'
 import { checkRoutes } from './runs/checkRoutes.ts'
@@ -17,6 +22,12 @@ export interface AppOptions {
   webRoot?: string
   /** How long a check of a hand-made schedule may take (A21); tests make it short */
   checkTimeoutMs?: number
+  /** The database (A22). Without one, a new one in memory, gone when the server closes (for the tests). */
+  db?: DatabaseSync
+  /** Cookies only over HTTPS: on once the server is on the internet */
+  secureCookies?: boolean
+  /** How much work a password hash takes; only the tests make it smaller */
+  scryptCost?: ScryptCost
 }
 
 export function buildApp({
@@ -24,6 +35,9 @@ export function buildApp({
   engine = { found: false, tried: [] },
   webRoot,
   checkTimeoutMs,
+  db,
+  secureCookies = false,
+  scryptCost,
 }: AppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger,
@@ -36,6 +50,14 @@ export function buildApp({
   })
 
   if (webRoot) serveWeb(app, webRoot)
+
+  // Who is asking, on every request to /api (A22). A database made here is
+  // closed here; one that was given is closed by whoever opened it.
+  const database = db ?? openDatabase(':memory:')
+  if (!db) app.addHook('onClose', async () => database.close())
+  const cookies = { secure: secureCookies }
+  authGuard(app, database, cookies)
+  authRoutes(app, database, { cookies, scryptCost })
 
   // Every error is an ApiError (shared/src/api.ts), also those Fastify finds
   // itself: a body that is not JSON, or does not match a route's schema.

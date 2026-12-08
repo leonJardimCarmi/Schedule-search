@@ -5,6 +5,7 @@
 import type { ApiError, CheckRequest, ExplainRequest } from '@schedule-search/shared'
 import { checkProblem, checkScheduleFile } from '@schedule-search/shared/problem'
 import type { FastifyInstance, FastifyReply } from 'fastify'
+import { managersOnly } from '../auth/guard.ts'
 import type { Checker, CheckRequestParts } from './checker.ts'
 import { sendError } from './routes.ts'
 
@@ -26,10 +27,12 @@ const explainBody = {
 }
 
 export function checkRoutes(app: FastifyInstance, checker: Checker | null) {
-  app.post<{ Body: CheckRequest }>('/api/check', { schema: { body: checkBody } }, (request, reply) =>
+  // Owners and managers only (A22)
+  const manage = { preValidation: managersOnly }
+  app.post<{ Body: CheckRequest }>('/api/check', { schema: { body: checkBody }, ...manage }, (request, reply) =>
     answer(reply, checker, request.body),
   )
-  app.post<{ Body: ExplainRequest }>('/api/explain', { schema: { body: explainBody } }, (request, reply) => {
+  app.post<{ Body: ExplainRequest }>('/api/explain', { schema: { body: explainBody }, ...manage }, (request, reply) => {
     const { employee, shift, ...rest } = request.body
     return answer(reply, checker, rest, { employee, shift })
   })

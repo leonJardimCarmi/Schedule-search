@@ -12,19 +12,22 @@ const engine = findEngine({ repoRoot })
 // The built site, when there is one (npm run build). Its index.html is the sign.
 const dist = join(repoRoot, 'app', 'web', 'dist')
 const webRoot = existsSync(join(dist, 'index.html')) ? dist : undefined
-const app = buildApp({ logger: true, engine, webRoot })
 
 // The database (A22), brought up to date before the server starts. A server
 // that cannot open it does not start: it would lose what users save.
 const dbPath = databasePath()
+let db
 try {
-  const db = openDatabase(dbPath)
-  app.addHook('onClose', async () => db.close())
-  app.log.info(`database: ${dbPath}`)
+  db = openDatabase(dbPath)
 } catch (error) {
-  app.log.error(error, `cannot open the database: ${dbPath}`)
+  console.error(`cannot open the database: ${dbPath}`, error)
   process.exit(1)
 }
+
+// COOKIE_SECURE=1 once the server is behind HTTPS: the cookie then never travels unencrypted.
+const app = buildApp({ logger: true, engine, webRoot, db, secureCookies: process.env.COOKIE_SECURE === '1' })
+app.addHook('onClose', async () => db.close())
+app.log.info(`database: ${dbPath}`)
 
 // Without an engine the server still starts: opening a saved result works
 // without one. Searching will not, and the log says why.

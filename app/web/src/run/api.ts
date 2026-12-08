@@ -1,8 +1,6 @@
-// The site's side of the server's API (A15; the messages are in
-// shared/src/api.ts). Every request goes to /api on the same address as the
-// site: in development Vite passes it on to the server (A13).
+// The site's side of the search API (A15; the messages are in
+// shared/src/api.ts). The requests themselves are in api/request.ts.
 import type {
-  ApiError,
   CheckRequest,
   ExplainRequest,
   ProgressEvent,
@@ -12,39 +10,9 @@ import type {
   RunStatus,
   ScheduleSearchResult,
 } from '@schedule-search/shared'
+import { request } from '../api/request.ts'
 
-/** A request that did not succeed. `body` is null when the server could not be reached. */
-export class ApiRequestError extends Error {
-  readonly status: number
-  readonly body: ApiError | null
-
-  constructor(status: number, body: ApiError | null) {
-    super(body?.message ?? `the server could not be reached (${status})`)
-    this.status = status
-    this.body = body
-  }
-}
-
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  let response: Response
-  try {
-    response = await fetch(path, {
-      method,
-      signal,
-      ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    })
-  } catch (error) {
-    if (signal?.aborted) throw error // cancelled on purpose: not "no server"
-    throw new ApiRequestError(0, null) // no network, or no server behind the proxy
-  }
-  const data: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new ApiRequestError(response.status, isApiError(data) ? data : null)
-  return data as T
-}
-
-function isApiError(data: unknown): data is ApiError {
-  return typeof data === 'object' && data !== null && typeof (data as ApiError).error === 'string'
-}
+export { ApiRequestError } from '../api/request.ts'
 
 export const runApi = {
   start: (problem: unknown, options: RunOptions) => request<RunStarted>('POST', '/api/runs', { problem, options }),

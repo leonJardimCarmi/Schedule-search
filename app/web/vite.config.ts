@@ -9,7 +9,10 @@ export default defineConfig({
     // The API is the server's (A13): in development the site and the server
     // look to the browser like one address, as they will when deployed (3.5)
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      // changeOrigin: false keeps the address the browser used (Host), so the
+      // server sees that a request comes from its own site (Origin, A22).
+      // Vite's short form, a string, changes it to the server's address.
+      '/api': { target: 'http://127.0.0.1:3000', changeOrigin: false },
     },
     fs: {
       // The dev server serves files from app/ only; the built-in example and

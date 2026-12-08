@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import type { ApiError } from '@schedule-search/shared'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildApp } from '../app.ts'
+import type { AppOptions } from '../app.ts'
+import { signUp, testApp } from '../auth/test/signUp.ts'
 import { fakeEngine, type FakeMode } from '../engine/test/fakeEngine.ts'
 import { realEngine } from '../engine/test/realEngine.ts'
 
@@ -18,20 +19,25 @@ const mine = {
 }
 
 let app: FastifyInstance
+let cookie: string
 afterEach(() => app?.close())
-const withEngine = (mode: FakeMode) => (app = buildApp({ engine: { found: true, command: fakeEngine(mode), source: 'build' } }))
-const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload })
+async function signedIn(options: AppOptions) {
+  app = testApp(options)
+  cookie = await signUp(app)
+}
+const withEngine = (mode: FakeMode) => signedIn({ engine: { found: true, command: fakeEngine(mode), source: 'build' } })
+const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload, headers: { cookie } })
 
 describe('checking a hand-made schedule', () => {
   it('answers with the result the engine wrote, checked', async () => {
-    withEngine('checked')
+    await withEngine('checked')
     const response = await post('/api/check', { problem: week, schedule: mine })
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual(weekResult)
   })
 
   it('the engine gets --check, and for an explanation --explain with the employee and the shift', async () => {
-    withEngine('echo')
+    await withEngine('echo')
     const response = await post('/api/explain', { problem: week, schedule: mine, employee: 102, shift: 'MON-E' })
     // The echo is not a result: a 502, and what it said is in the failure
     expect(response.statusCode).toBe(502)
@@ -41,34 +47,34 @@ describe('checking a hand-made schedule', () => {
   })
 
   it('a schedule that does not match the contract: 400, with the places', async () => {
-    withEngine('checked')
+    await withEngine('checked')
     const response = await post('/api/check', { problem: week, schedule: { assignments: { 'SUN-M': [104, 104] } } })
     expect(response.statusCode).toBe(400)
     expect(response.json<ApiError>()).toMatchObject({ error: 'invalidSchedule', errors: [{ path: '/assignments/SUN-M' }] })
   })
 
   it('a problem that does not match the contract: 400', async () => {
-    withEngine('checked')
+    await withEngine('checked')
     const response = await post('/api/check', { problem: { period: {} }, schedule: mine })
     expect(response.json<ApiError>().error).toBe('invalidProblem')
   })
 
   it('an explanation needs an employee and a shift', async () => {
-    withEngine('checked')
+    await withEngine('checked')
     const response = await post('/api/explain', { problem: week, schedule: mine, employee: 102 })
     expect(response.statusCode).toBe(400)
     expect(response.json<ApiError>().error).toBe('invalidRequest')
   })
 
   it('a check that does not end: 502, timeout', async () => {
-    app = buildApp({ engine: { found: true, command: fakeEngine('hang'), source: 'build' }, checkTimeoutMs: 200 })
+    await signedIn({ engine: { found: true, command: fakeEngine('hang'), source: 'build' }, checkTimeoutMs: 200 })
     const response = await post('/api/check', { problem: week, schedule: mine })
     expect(response.statusCode).toBe(502)
     expect(response.json<ApiError>().failure?.reason).toBe('timeout')
   })
 
   it('a check runs even while a search runs (it is not "the search", A21)', async () => {
-    withEngine('untilStop')
+    await withEngine('untilStop')
     expect((await post('/api/runs', { problem: week })).statusCode).toBe(201)
     const check = await post('/api/check', { problem: week, schedule: mine })
     expect(check.statusCode).not.toBe(409)
@@ -76,7 +82,7 @@ describe('checking a hand-made schedule', () => {
   })
 
   it('without an engine: 503', async () => {
-    app = buildApp()
+    await signedIn({})
     expect((await post('/api/check', { problem: week, schedule: mine })).statusCode).toBe(503)
   })
 })
@@ -85,7 +91,7 @@ const engine = realEngine()
 
 describe.skipIf(!engine.found)('with the real engine', () => {
   it('the check: the violation of the rest rule, at Monday morning', async () => {
-    app = buildApp({ engine })
+    await signedIn({ engine })
     const result = (await post('/api/check', { problem: week, schedule: mine })).json()
     expect(result.run).toMatchObject({ status: 'checked', mode: 'check' })
     expect(result.manual.violations).toContainEqual(
@@ -94,7 +100,7 @@ describe.skipIf(!engine.found)('with the real engine', () => {
   })
 
   it('the explanation: Avi cannot also work Monday evening, and why', async () => {
-    app = buildApp({ engine })
+    await signedIn({ engine })
     const result = (await post('/api/explain', { problem: week, schedule: mine, employee: 102, shift: 'MON-E' })).json()
     expect(result.explanation).toMatchObject({ employee: 102, shift: 'MON-E', against: 'manual', canWork: false })
     expect(result.explanation.rules).toContainEqual(expect.objectContaining({ name: 'min-rest' }))

@@ -3,6 +3,10 @@
 // address with createMemoryRouter and the app with createBrowserRouter.
 import { Navigate, type RouteObject } from 'react-router'
 import { createElement } from 'react'
+import { AuthLayout } from './auth/AuthLayout.tsx'
+import { LoginPage } from './auth/LoginPage.tsx'
+import { RequireSignIn } from './auth/RequireSignIn.tsx'
+import { SignUpPage } from './auth/SignUpPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
@@ -18,31 +22,45 @@ import { SchedulePage } from './pages/SchedulePage.tsx'
 import { SchedulesPage } from './pages/SchedulesPage.tsx'
 
 export const routes: RouteObject[] = [
+  // Signing in and up: the only pages without a session (A22)
   {
-    path: '/',
-    Component: AppLayout,
+    Component: AuthLayout,
     children: [
-      { index: true, Component: HomePage },
-      { path: 'schedules', Component: SchedulesPage },
-      { path: 'schedules/:rank', Component: SchedulePage },
+      { path: 'login', Component: LoginPage },
+      { path: 'signup', Component: SignUpPage },
+    ],
+  },
+  {
+    // Everything else is behind signing in (the user's choice)
+    Component: RequireSignIn,
+    children: [
       {
-        // "בניית סידור" (stage 4, A18): a tab per address
-        path: 'build',
-        Component: BuildLayout,
+        path: '/',
+        Component: AppLayout,
         children: [
-          { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
-          { path: 'period', Component: PeriodTab },
-          { path: 'employees', Component: EmployeesTab },
-          { path: 'shifts', Component: ShiftsTab },
-          { path: 'availability', Component: AvailabilityTab },
-          { path: 'rules', Component: RulesTab },
-          { path: 'run', Component: RunTab },
-          { path: 'edit', Component: EditTab },
+          { index: true, Component: HomePage },
+          { path: 'schedules', Component: SchedulesPage },
+          { path: 'schedules/:rank', Component: SchedulePage },
+          {
+            // "בניית סידור" (stage 4, A18): a tab per address
+            path: 'build',
+            Component: BuildLayout,
+            children: [
+              { index: true, element: createElement(Navigate, { to: 'period', replace: true }) },
+              { path: 'period', Component: PeriodTab },
+              { path: 'employees', Component: EmployeesTab },
+              { path: 'shifts', Component: ShiftsTab },
+              { path: 'availability', Component: AvailabilityTab },
+              { path: 'rules', Component: RulesTab },
+              { path: 'run', Component: RunTab },
+              { path: 'edit', Component: EditTab },
+            ],
+          },
+          // The address of step 3.4, before the page had tabs
+          { path: 'run', element: createElement(Navigate, { to: '/build/run', replace: true }) },
+          { path: '*', Component: NotFoundPage },
         ],
       },
-      // The address of step 3.4, before the page had tabs
-      { path: 'run', element: createElement(Navigate, { to: '/build/run', replace: true }) },
-      { path: '*', Component: NotFoundPage },
     ],
   },
 ]

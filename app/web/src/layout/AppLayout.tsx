@@ -1,5 +1,6 @@
 import { AppShell, Button, FileButton, Group, Text, Title } from '@mantine/core'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { useAuth, useMe } from '../auth/authContext.ts'
 import { useOpenedResult } from '../load/openedResult.ts'
 
 const pages = [
@@ -13,6 +14,8 @@ const pages = [
 export function AppLayout() {
   const { opened, openFile } = useOpenedResult()
   const { pathname } = useLocation()
+  const me = useMe()
+  const { signOut } = useAuth()
 
   return (
     <AppShell header={{ height: 60 }} padding="md">
@@ -58,6 +61,13 @@ export function AppLayout() {
                 </Button>
               )}
             </FileButton>
+            {/* Who is signed in, to which business (A22) */}
+            <Text size="sm" aria-label="מחובר" visibleFrom="md">
+              <bdi>{me.person.displayName}</bdi> · <bdi>{me.business.name}</bdi>
+            </Text>
+            <Button variant="subtle" color="gray" onClick={() => void signOut()}>
+              יציאה
+            </Button>
           </Group>
         </Group>
       </AppShell.Header>

@@ -72,6 +72,36 @@ export interface RunFailure {
   problem?: ResultProblem
 }
 
+/** Who can do what in a business (A22) */
+export type Role = 'owner' | 'manager' | 'employee'
+
+/** POST /api/auth/register: a new business, and its owner (A22). Answers 201 with Me, signed in. */
+export interface RegisterRequest {
+  businessName: string
+  /** What employees type when they sign in: a-z, 0-9 and "-", 3 to 32 of them */
+  businessCode: string
+  /** The owner's name, as the app shows it */
+  displayName: string
+  email: string
+  password: string
+}
+
+/** POST /api/auth/login, for owners and managers. Answers with Me, signed in. */
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+/** GET /api/me: who is signed in, to which business, and as what */
+export interface Me {
+  person: { id: number; displayName: string; email: string | null }
+  business: { id: number; name: string; code: string }
+  role: Role
+}
+
+/** Why a new password was refused (weakPassword) */
+export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
+
 /** Every error from /api: a code the site turns into words (A4), and English for the log */
 export interface ApiError {
   error: ApiErrorCode
@@ -80,17 +110,32 @@ export interface ApiError {
   errors?: SchemaError[]
   /** engineFailed */
   failure?: RunFailure
+  /** invalidField: which field of the request */
+  field?: string
+  /** weakPassword */
+  passwordProblem?: PasswordProblem
+  /** tooManyAttempts: how long to wait (also in the Retry-After header) */
+  retryAfterSeconds?: number
 }
 
 export type ApiErrorCode =
   | 'invalidRequest' // 400: the request itself is wrong (not JSON, no problem, a bad option)
   | 'invalidProblem' // 400: the problem does not match problem.schema.json
   | 'invalidSchedule' // 400: the hand-made schedule does not match schedule.schema.json
+  | 'invalidField' // 400: one field of the request is not right (field says which)
+  | 'weakPassword' // 400: the new password is too short, too long, or too common (passwordProblem)
+  | 'notSignedIn' // 401: no session, or it has ended: sign in
+  | 'wrongSignIn' // 401: the email or the password is wrong (never says which)
+  | 'notAllowed' // 403: signed in, but this role may not do it
+  | 'badOrigin' // 403: a request that changes something, sent from another site
   | 'notFound' // 404: no such address
   | 'noRun' // 404: no search was started yet
   | 'runInProgress' // 409: another search is running (one at a time, A13)
   | 'notRunning' // 409: stop, but the search has already ended
   | 'stillRunning' // 409: the result, but the search has not ended yet
+  | 'emailTaken' // 409: there is already an account with this email
+  | 'businessCodeTaken' // 409: another business has this code
+  | 'tooManyAttempts' // 429: too many wrong passwords, or new businesses: wait (retryAfterSeconds)
   | 'tooManyChecks' // 429: too many checks at once; try again in a moment
   | 'engineFailed' // 502: the engine ended without a result
   | 'noEngine' // 503: the server has no engine (findEngine)

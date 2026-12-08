@@ -51,11 +51,12 @@ describe('the built site, served by the server', () => {
     expect(response.json()).toMatchObject({ error: 'notFound' })
   })
 
-  it('/api stays the API: its routes, and a JSON 404 for an address it does not have', async () => {
+  it('/api stays the API: its routes, and JSON (not the page) for an address it does not have', async () => {
     expect((await get('/api/health')).json()).toMatchObject({ status: 'ok' })
+    // Not signed in, so the server says that first, as JSON (A22)
     const missing = await get('/api/no-such-thing')
-    expect(missing.statusCode).toBe(404)
-    expect(missing.json()).toMatchObject({ error: 'notFound' })
+    expect(missing.statusCode).toBe(401)
+    expect(missing.json()).toMatchObject({ error: 'notSignedIn' })
   })
 
   it('only GET gets a page: a POST to a page address is a 404', async () => {

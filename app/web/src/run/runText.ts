@@ -30,6 +30,21 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'החיפוש כבר הסתיים.'
     case 'stillRunning':
       return 'החיפוש עוד רץ.'
+    case 'notSignedIn':
+      return 'החיבור לחשבון הסתיים. צריך להיכנס שוב.'
+    case 'wrongSignIn':
+      return 'המייל או הסיסמה שגויים.'
+    case 'notAllowed':
+      return 'אין לך הרשאה לפעולה הזו.'
+    case 'badOrigin':
+      return 'הבקשה לא הגיעה מהאתר עצמו, ולכן נדחתה.'
+    case 'invalidField':
+    case 'weakPassword':
+    case 'emailTaken':
+    case 'businessCodeTaken':
+      return 'אחד השדות לא מתאים.'
+    case 'tooManyAttempts':
+      return 'יותר מדי ניסיונות. רגע, ונסה שוב.'
     case 'notFound':
     case 'serverError':
       return 'משהו השתבש בשרת. הפרטים ב־log שלו.'
