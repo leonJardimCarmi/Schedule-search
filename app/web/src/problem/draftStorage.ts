@@ -29,11 +29,3 @@ export function asStoredDraft(value: unknown): StoredDraft | null {
   if (!isDraftShaped(draft)) return null
   return { draft, fileName: typeof fileName === 'string' ? fileName : null }
 }
-
-export function saveDraft(stored: StoredDraft): void {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(stored))
-  } catch {
-    // Not saved: the work stays until the page is closed, and "save as file" still works
-  }
-}

@@ -10,6 +10,7 @@ import { HandMadeProvider } from '../manual/HandMadeProvider.tsx'
 import { isHandMade } from '../manual/handMadeStorage.ts'
 import { DraftProvider } from '../problem/DraftProvider.tsx'
 import { asStoredDraft, type StoredDraft } from '../problem/draftStorage.ts'
+import { BrowserWorkImport } from './BrowserWorkImport.tsx'
 import { DocumentsContext, StoreContext, type Documents } from './documentsContext.ts'
 import { useSyncedDocument } from './useSyncedDocument.ts'
 
@@ -83,6 +84,12 @@ function BusinessDocuments() {
     <OpenedResultProvider inUse={inUse.value} save={saveInUse}>
       <DraftProvider stored={draft.value} save={saveDraft}>
         <HandMadeProvider handMade={handMade.value} save={saveHandMade}>
+          <BrowserWorkImport
+            draft={draft.value}
+            handMade={handMade.value}
+            saveDraft={saveDraft}
+            saveHandMade={saveHandMade}
+          />
           <Outlet />
         </HandMadeProvider>
       </DraftProvider>

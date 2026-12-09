@@ -144,8 +144,10 @@ describe('a database from before a new migration', () => {
     old.close()
 
     const db = openDatabase(path)
+    // Every migration from 002 on ran, whatever their number
     const migrations = db.prepare('SELECT id FROM migrations ORDER BY id').all()
-    expect(migrations.map((row) => row.id)).toEqual([1, 2])
+    const all = readMigrations(new URL('./migrations/', import.meta.url))
+    expect(migrations.map((row) => row.id)).toEqual(all.map((m) => m.id))
     expect(db.prepare('SELECT code FROM businesses').get()).toEqual({ code: 'cafe-tlv' })
     expect(db.prepare('SELECT count(*) AS n FROM business_documents').get()).toEqual({ n: 0 })
     db.close()

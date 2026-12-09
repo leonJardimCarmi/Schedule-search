@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isDraftShaped, newDraft, periodDays } from './draft.ts'
-import { readDraft, saveDraft } from './draftStorage.ts'
+import { readDraft } from './draftStorage.ts'
 
 describe('a new problem', () => {
   it('is for next month, its first day to its last', () => {
@@ -27,11 +27,12 @@ describe('the days of a period', () => {
   })
 })
 
-describe('the problem kept in the browser', () => {
+describe('the problem kept in the browser before accounts (moved to the account in 6.4c)', () => {
   const draft = newDraft(new Date(2026, 11, 3))
+  const keep = (stored: object) => window.localStorage.setItem('schedule-search:draft', JSON.stringify(stored))
 
-  it('is read back as it was saved', () => {
-    saveDraft({ draft, fileName: 'cafe_december.json' })
+  it('is read back as it was kept', () => {
+    keep({ draft, fileName: 'cafe_december.json' })
     expect(readDraft()).toEqual({ draft, fileName: 'cafe_december.json' })
   })
 
@@ -45,7 +46,7 @@ describe('the problem kept in the browser', () => {
 
   it('a problem in the middle of editing is kept, though it does not pass the schema yet', () => {
     const editing = { ...draft, employees: [{ id: 1, name: '' }] }
-    saveDraft({ draft: editing, fileName: null })
+    keep({ draft: editing, fileName: null })
     expect(readDraft()?.draft).toEqual(editing)
   })
 
@@ -58,7 +59,6 @@ describe('the problem kept in the browser', () => {
       },
     })
     try {
-      expect(() => saveDraft({ draft, fileName: null })).not.toThrow()
       expect(readDraft()).toBeNull()
     } finally {
       Object.defineProperty(window, 'localStorage', { configurable: true, value: localStorage })

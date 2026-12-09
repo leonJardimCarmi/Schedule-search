@@ -102,6 +102,56 @@ export interface Me {
 /** Why a new password was refused (weakPassword) */
 export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
 
+/** A person in the business (GET /api/team) */
+export interface TeamMember {
+  personId: number
+  displayName: string
+  email: string | null
+  role: Role
+}
+
+/** An invitation not used yet (step 6.5): a manager, by email, for 7 days */
+export interface PendingInvite {
+  id: number
+  email: string
+  role: 'manager'
+  createdAt: string
+  expiresAt: string
+}
+
+/** GET /api/team: who is in the business, and who is invited */
+export interface Team {
+  members: TeamMember[]
+  invites: PendingInvite[]
+}
+
+/** POST /api/team/invites (the owner only) */
+export interface InviteRequest {
+  email: string
+}
+
+/** The answer to an invitation: the page to send, with its token. Given once, and not kept. */
+export interface InviteCreated {
+  invite: PendingInvite
+  /** /join/<token>: the site's page that accepts it */
+  path: string
+}
+
+/** GET /api/invites/:token (open): what the page of an invitation shows */
+export interface InviteInfo {
+  businessName: string
+  email: string
+  role: 'manager'
+  /** There is an account with this email: joining takes its password, and nothing else */
+  hasAccount: boolean
+}
+
+/** POST /api/invites/:token/accept (open). A new account gives a name and a new password. */
+export interface AcceptInviteRequest {
+  displayName?: string
+  password: string
+}
+
 /** A business's work, kept in the server (A22, step 6.4): one document of each kind */
 export const DOCUMENT_KINDS = ['draft', 'template', 'handMade', 'inUse'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
@@ -154,6 +204,8 @@ export type ApiErrorCode =
   | 'wrongSignIn' // 401: the email or the password is wrong (never says which)
   | 'notAllowed' // 403: signed in, but this role may not do it
   | 'badOrigin' // 403: a request that changes something, sent from another site
+  | 'noInvite' // 404: no such invitation: used already, ended, or cancelled
+  | 'notMember' // 404: no such person in this business
   | 'notFound' // 404: no such address
   | 'noDocument' // 404: nothing of this kind is saved yet
   | 'noRun' // 404: no search was started yet
@@ -161,6 +213,7 @@ export type ApiErrorCode =
   | 'notRunning' // 409: stop, but the search has already ended
   | 'stillRunning' // 409: the result, but the search has not ended yet
   | 'versionConflict' // 409: someone else saved the document in the meantime (currentVersion)
+  | 'alreadyMember' // 409: the person with this email is in the business already
   | 'emailTaken' // 409: there is already an account with this email
   | 'businessCodeTaken' // 409: another business has this code
   | 'tooManyAttempts' // 429: too many wrong passwords, or new businesses: wait (retryAfterSeconds)

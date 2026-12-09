@@ -16,8 +16,10 @@ declare module 'fastify' {
 
 export const SESSION_COOKIE = 'session'
 
-/** What is open without signing in */
+/** What is open without signing in: health, signing in and up, and an invitation's page (6.5) */
 const OPEN = new Set(['/api/health', '/api/auth/register', '/api/auth/login', '/api/auth/logout'])
+const OPEN_PREFIXES = ['/api/invites/']
+const isOpen = (path: string) => OPEN.has(path) || OPEN_PREFIXES.some((prefix) => path.startsWith(prefix))
 /** Requests that only read, and so cannot be used to change something from another site */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -87,7 +89,7 @@ export function authGuard(app: FastifyInstance, db: DatabaseSync, cookies: Cooki
       clearSessionCookie(reply, cookies)
     }
 
-    if (!signedIn && !OPEN.has(path)) {
+    if (!signedIn && !isOpen(path)) {
       return send(reply, 401, { error: 'notSignedIn', message: 'sign in first' })
     }
   })
@@ -102,5 +104,12 @@ export async function managersOnly(request: FastifyRequest, reply: FastifyReply)
   const role = request.auth?.role
   if (role !== 'owner' && role !== 'manager') {
     return send(reply, 403, { error: 'notAllowed', message: 'only an owner or a manager may do this' })
+  }
+}
+
+/** The owner's routes: managers and settings of the business (A22). The owner only. */
+export async function ownerOnly(request: FastifyRequest, reply: FastifyReply) {
+  if (request.auth?.role !== 'owner') {
+    return send(reply, 403, { error: 'notAllowed', message: 'only the owner may do this' })
   }
 }

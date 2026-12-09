@@ -8,6 +8,8 @@ import { LoginPage } from './auth/LoginPage.tsx'
 import { RequireSignIn } from './auth/RequireSignIn.tsx'
 import { SignUpPage } from './auth/SignUpPage.tsx'
 import { BusinessData } from './documents/BusinessData.tsx'
+import { JoinPage } from './team/JoinPage.tsx'
+import { TeamPage } from './team/TeamPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { AvailabilityTab } from './pages/builder/AvailabilityTab.tsx'
 import { BuildLayout } from './pages/builder/BuildLayout.tsx'
@@ -23,6 +25,8 @@ import { SchedulePage } from './pages/SchedulePage.tsx'
 import { SchedulesPage } from './pages/SchedulesPage.tsx'
 
 export const routes: RouteObject[] = [
+  // An invitation's page (6.5): open to anyone with the link, signed in or not
+  { path: 'join/:token', Component: JoinPage },
   // Signing in and up: the only pages without a session (A22)
   {
     Component: AuthLayout,
@@ -46,6 +50,7 @@ export const routes: RouteObject[] = [
               { index: true, Component: HomePage },
               { path: 'schedules', Component: SchedulesPage },
               { path: 'schedules/:rank', Component: SchedulePage },
+              { path: 'team', Component: TeamPage },
               {
                 // "בניית סידור" (stage 4, A18): a tab per address
                 path: 'build',

@@ -16,16 +16,6 @@ export function readHandMade(): HandMade | null {
   }
 }
 
-/** Saves it, or (null) removes it */
-export function saveHandMade(handMade: HandMade | null): void {
-  try {
-    if (handMade === null) window.localStorage.removeItem(KEY)
-    else window.localStorage.setItem(KEY, JSON.stringify(handMade))
-  } catch {
-    // Not saved: it holds until the page is closed, and "save as file" still works
-  }
-}
-
 export function isHandMade(value: unknown): value is HandMade {
   if (typeof value !== 'object' || value === null) return false
   const { assignments, from, fileName } = value as Partial<HandMade>

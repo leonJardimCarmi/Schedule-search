@@ -49,6 +49,12 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'השרת לא שמר את השינוי, כי הוא לא תקין.'
     case 'noDocument':
       return 'עוד לא נשמר כלום.'
+    case 'noInvite':
+      return 'ההזמנה לא תקפה: כבר השתמשו בה, עברו 7 ימים, או שהיא בוטלה.'
+    case 'notMember':
+      return 'האדם הזה כבר לא בעסק.'
+    case 'alreadyMember':
+      return 'מי שיש לו את המייל הזה כבר בעסק.'
     case 'versionConflict':
       return 'מישהו אחר שמר שינוי בינתיים.'
     case 'notFound':

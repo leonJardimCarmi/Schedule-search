@@ -19,11 +19,3 @@ export function readTemplate(): WeekTemplate | null {
 export function asTemplate(value: unknown): WeekTemplate | null {
   return isTemplateShaped(value) ? value : null
 }
-
-export function saveTemplate(template: WeekTemplate): void {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(template))
-  } catch {
-    // Not saved: it holds until the page is closed
-  }
-}

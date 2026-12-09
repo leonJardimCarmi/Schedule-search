@@ -36,7 +36,7 @@ const PER_ADDRESS = { max: 100, windowMs: 15 * MINUTE }
 const REGISTER_PER_ADDRESS = { max: 10, windowMs: 60 * MINUTE }
 
 export const BUSINESS_CODE = /^[a-z0-9-]{3,32}$/
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_NAME = 100
 
 // The shape of the requests. The rules for each field are checked in the
