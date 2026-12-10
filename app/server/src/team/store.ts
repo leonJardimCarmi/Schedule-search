@@ -11,9 +11,10 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 export function listMembers(db: DatabaseSync, businessId: number): TeamMember[] {
   return db
     .prepare(
-      `SELECT p.id, p.display_name, p.email, m.role FROM memberships m JOIN people p ON p.id = m.person_id
+      `SELECT p.id, p.display_name, p.email, p.password_hash, m.role, m.username, m.employee_id
+       FROM memberships m JOIN people p ON p.id = m.person_id
        WHERE m.business_id = ?
-       ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, p.display_name`,
+       ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, m.employee_id, p.display_name`,
     )
     .all(businessId)
     .map((row) => ({
@@ -21,6 +22,9 @@ export function listMembers(db: DatabaseSync, businessId: number): TeamMember[] 
       displayName: String(row.display_name),
       email: row.email as string | null,
       role: row.role as Role,
+      username: row.username as string | null,
+      employeeId: row.employee_id === null ? null : Number(row.employee_id),
+      status: row.password_hash === null ? ('pending' as const) : ('active' as const),
     }))
 }
 
@@ -150,19 +154,28 @@ export function cancelInvite(db: DatabaseSync, businessId: number, inviteId: num
   )
 }
 
-export type Removed = { ok: true } | { ok: false; reason: 'notMember' | 'owner' }
+export type Removed = { ok: true } | { ok: false; reason: 'notMember' | 'owner' | 'notAllowed' }
 
-/** Takes a manager out of the business: the membership, and their sessions for it, at once */
-export function removeMember(db: DatabaseSync, businessId: number, personId: number): Removed {
+/**
+ * Takes a person out of the business: the membership, and their sessions for
+ * it, at once. A manager may take out employees; only the owner, managers
+ * (A22). A person left in no business is deleted, with their account.
+ */
+export function removeMember(db: DatabaseSync, businessId: number, personId: number, byRole: Role): Removed {
   const row = db
     .prepare('SELECT role FROM memberships WHERE business_id = ? AND person_id = ?')
     .get(businessId, personId)
   if (!row) return { ok: false, reason: 'notMember' }
   if (row.role === 'owner') return { ok: false, reason: 'owner' }
+  if (row.role === 'manager' && byRole !== 'owner') return { ok: false, reason: 'notAllowed' }
   db.exec('BEGIN')
   try {
     db.prepare('DELETE FROM memberships WHERE business_id = ? AND person_id = ?').run(businessId, personId)
     db.prepare('DELETE FROM sessions WHERE business_id = ? AND person_id = ?').run(businessId, personId)
+    db.prepare('DELETE FROM people WHERE id = ? AND NOT EXISTS (SELECT 1 FROM memberships WHERE person_id = ?)').run(
+      personId,
+      personId,
+    )
     db.exec('COMMIT')
     return { ok: true }
   } catch (error) {

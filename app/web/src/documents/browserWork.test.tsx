@@ -8,6 +8,7 @@ import type { HandMade } from '../manual/handMade.ts'
 import { newDraft } from '../problem/draft.ts'
 import type { StoredDraft } from '../problem/draftStorage.ts'
 import { emptyTemplate } from '../problem/template.ts'
+import { fakeServer } from '../test/fakeServer.ts'
 import { renderApp, TEST_ME } from '../test/render.tsx'
 
 const draft: StoredDraft = {
@@ -98,8 +99,10 @@ describe('work kept in the browser', () => {
 
   it('an employee is not asked, and the browser keeps it for the manager', async () => {
     keepInBrowser({ draft })
+    fakeServer().answer('GET /api/my/shifts', { status: 200, body: { schedule: null, inProblem: false, shifts: [] } })
     renderApp('/', { documents: {}, auth: { status: 'signedIn', me: { ...TEST_ME, role: 'employee' } } })
-    await screen.findByRole('heading', { name: 'עוד אין סידור' })
+    // An employee has an app of their own (6.6)
+    await screen.findByRole('heading', { name: 'המשמרות שלי' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(browserKeys()).toEqual(['schedule-search:draft'])
   })

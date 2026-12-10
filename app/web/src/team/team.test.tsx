@@ -7,10 +7,12 @@ import { fakeServer } from '../test/fakeServer.ts'
 import { renderApp, TEST_ME } from '../test/render.tsx'
 
 const TOKEN = 'A'.repeat(43)
+/** Not an employee: no username or number, and active */
+const person = { username: null, employeeId: null, status: 'active' as const }
 const team: Team = {
   members: [
-    { personId: 1, displayName: 'Dana', email: 'dana@example.com', role: 'owner' },
-    { personId: 2, displayName: 'Avi', email: 'avi@example.com', role: 'manager' },
+    { personId: 1, displayName: 'Dana', email: 'dana@example.com', role: 'owner', ...person },
+    { personId: 2, displayName: 'Avi', email: 'avi@example.com', role: 'manager', ...person },
   ],
   invites: [
     {

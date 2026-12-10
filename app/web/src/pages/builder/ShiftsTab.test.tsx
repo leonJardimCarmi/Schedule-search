@@ -21,7 +21,7 @@ describe('the shifts tab', () => {
     expect(await screen.findByRole('button', { name: make })).toBeDisabled()
     expect(screen.getByText('קודם צריך משמרות בשבוע הרגיל.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /התחל משלוש משמרות ביום/ }))
+    await user.click(await screen.findByRole('button', { name: /התחל משלוש משמרות ביום/ }))
     await user.click(screen.getByRole('button', { name: make }))
 
     expect(screen.getByText(/^21 משמרות\./)).toBeInTheDocument()

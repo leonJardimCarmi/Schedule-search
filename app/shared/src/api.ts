@@ -108,6 +108,67 @@ export interface TeamMember {
   displayName: string
   email: string | null
   role: Role
+  /** An employee's (6.6): the name they sign in with, chosen by the business */
+  username: string | null
+  /** An employee's: their number in the business's problem */
+  employeeId: number | null
+  /** pending: an employee who has not activated with their code yet (or was reset) */
+  status: 'active' | 'pending'
+}
+
+/** POST /api/team/employees (owner and managers): an account for an employee of the problem */
+export interface CreateEmployeeRequest {
+  username: string
+  employeeId: number
+}
+
+/** The answer to making or resetting an employee's account: the code to give them, shown once */
+export interface EmployeeCode {
+  personId: number
+  /** Six digits */
+  code: string
+  expiresAt: string
+}
+
+/** POST /api/auth/employee-login (open) */
+export interface EmployeeLoginRequest {
+  businessCode: string
+  username: string
+  password: string
+}
+
+/** POST /api/auth/activate (open): the first sign-in with the code, choosing a password and a name */
+export interface ActivateRequest {
+  businessCode: string
+  username: string
+  code: string
+  displayName: string
+  password: string
+}
+
+/** One of an employee's shifts in the schedule in use */
+export interface MyShift {
+  shift: string
+  date: string
+  /** "08:00-16:00" */
+  time: string
+  role: string | null
+  preferred: boolean
+  double: boolean
+}
+
+/** GET /api/my/shifts: an employee's shifts in the schedule the business uses (6.6) */
+export interface MyShifts {
+  /** null: the business has no schedule in use yet */
+  schedule: {
+    fileName: string
+    /** The chosen schedule's rank, or null for a hand-made one */
+    rank: number | null
+    period: { start: string; end: string }
+  } | null
+  /** Whether the employee is in that schedule's problem at all */
+  inProblem: boolean
+  shifts: MyShift[]
 }
 
 /** An invitation not used yet (step 6.5): a manager, by email, for 7 days */
@@ -213,6 +274,8 @@ export type ApiErrorCode =
   | 'notRunning' // 409: stop, but the search has already ended
   | 'stillRunning' // 409: the result, but the search has not ended yet
   | 'versionConflict' // 409: someone else saved the document in the meantime (currentVersion)
+  | 'usernameTaken' // 409: another account in the business has this username
+  | 'employeeHasAccount' // 409: this employee of the problem has an account already
   | 'alreadyMember' // 409: the person with this email is in the business already
   | 'emailTaken' // 409: there is already an account with this email
   | 'businessCodeTaken' // 409: another business has this code

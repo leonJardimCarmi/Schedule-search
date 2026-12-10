@@ -3,7 +3,11 @@ import type { PasswordProblem, RegisterRequest } from '@schedule-search/shared'
 
 export const MIN_PASSWORD_LENGTH = 8
 
-export function passwordProblemText(problem: PasswordProblem | undefined): string {
+/** Why a new password was refused. An employee signs in with a username, not an email. */
+export function passwordProblemText(
+  problem: PasswordProblem | undefined,
+  signsInWith: 'email' | 'username' = 'email',
+): string {
   switch (problem) {
     case 'tooShort':
       return `הסיסמה צריכה להיות באורך ${MIN_PASSWORD_LENGTH} תווים לפחות`
@@ -12,7 +16,7 @@ export function passwordProblemText(problem: PasswordProblem | undefined): strin
     case 'common':
       return 'זו סיסמה נפוצה מדי, שקל לנחש. בחר סיסמה אחרת'
     case 'likeEmail':
-      return 'הסיסמה לא יכולה להיות המייל'
+      return signsInWith === 'email' ? 'הסיסמה לא יכולה להיות המייל' : 'הסיסמה לא יכולה להיות שם המשתמש'
     case undefined:
       return 'הסיסמה לא מתאימה'
   }

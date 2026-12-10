@@ -5,6 +5,7 @@ import { ApiRequestError } from '../api/request.ts'
 import { useMe } from '../auth/authContext.ts'
 import { apiErrorText } from '../run/runText.ts'
 import { teamApi } from './api.ts'
+import { EmployeesSection } from './EmployeesSection.tsx'
 import { ROLE_NAMES } from './roleText.ts'
 
 type Loaded = { status: 'loading' } | { status: 'failed'; text: string } | { status: 'ready'; team: Team }
@@ -48,6 +49,7 @@ export function TeamPage() {
   return (
     <Stack maw={800}>
       <Title order={2}>צוות</Title>
+      <Text fw={700}>בעלים ומנהלים</Text>
       {isOwner ? (
         <InviteManager onInvited={load} />
       ) : (
@@ -74,19 +76,21 @@ export function TeamPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {loaded.team.members.map((member) => (
-                <MemberRow
-                  key={member.personId}
-                  member={member}
-                  isMe={member.personId === me.person.id}
-                  actions={isOwner}
-                  canRemove={isOwner && member.role !== 'owner'}
-                  confirming={confirmRemove === member.personId}
-                  onAsk={() => setConfirmRemove(member.personId)}
-                  onCancel={() => setConfirmRemove(null)}
-                  onRemove={() => act(() => teamApi.remove(member.personId))}
-                />
-              ))}
+              {loaded.team.members
+                .filter((member) => member.role !== 'employee')
+                .map((member) => (
+                  <MemberRow
+                    key={member.personId}
+                    member={member}
+                    isMe={member.personId === me.person.id}
+                    actions={isOwner}
+                    canRemove={isOwner && member.role !== 'owner'}
+                    confirming={confirmRemove === member.personId}
+                    onAsk={() => setConfirmRemove(member.personId)}
+                    onCancel={() => setConfirmRemove(null)}
+                    onRemove={() => act(() => teamApi.remove(member.personId))}
+                  />
+                ))}
             </Table.Tbody>
           </Table>
 
@@ -121,6 +125,8 @@ export function TeamPage() {
               </Table>
             </Stack>
           )}
+
+          <EmployeesSection accounts={loaded.team.members.filter((m) => m.role === 'employee')} onChanged={load} />
         </>
       )}
     </Stack>

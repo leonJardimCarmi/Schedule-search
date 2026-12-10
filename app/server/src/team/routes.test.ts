@@ -200,9 +200,11 @@ describe('the team, and who may change it', () => {
     const oldCookie = await aviJoins()
     const aviId = (await team()).json<Team>().members[1].personId
     await app.inject({ method: 'DELETE', url: `/api/team/members/${aviId}`, headers: as(owner) })
-    // Invited again, and joins again with his password
+    // Invited again: his account went with him (he was in no other business), so he joins anew
     const created = (await invite('avi@example.com')).json<InviteCreated>()
-    expect((await accept(tokenOf(created), { password: 'avi has a long password' })).statusCode).toBe(200)
+    expect((await info(tokenOf(created))).json<InviteInfo>().hasAccount).toBe(false)
+    const again = await accept(tokenOf(created), { displayName: 'Avi', password: 'avi has a long password' })
+    expect(again.statusCode).toBe(200)
     expect((await app.inject({ method: 'GET', url: '/api/me', headers: as(oldCookie) })).statusCode).toBe(401)
   })
 

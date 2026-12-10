@@ -53,6 +53,10 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'ההזמנה לא תקפה: כבר השתמשו בה, עברו 7 ימים, או שהיא בוטלה.'
     case 'notMember':
       return 'האדם הזה כבר לא בעסק.'
+    case 'usernameTaken':
+      return 'כבר יש בעסק חשבון עם שם המשתמש הזה.'
+    case 'employeeHasAccount':
+      return 'לעובד הזה כבר יש כניסה.'
     case 'alreadyMember':
       return 'מי שיש לו את המייל הזה כבר בעסק.'
     case 'versionConflict':

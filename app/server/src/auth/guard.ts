@@ -17,7 +17,15 @@ declare module 'fastify' {
 export const SESSION_COOKIE = 'session'
 
 /** What is open without signing in: health, signing in and up, and an invitation's page (6.5) */
-const OPEN = new Set(['/api/health', '/api/auth/register', '/api/auth/login', '/api/auth/logout'])
+const OPEN = new Set([
+  '/api/health',
+  '/api/auth/register',
+  '/api/auth/login',
+  '/api/auth/logout',
+  // An employee's sign-in, and their first one with the code (6.6)
+  '/api/auth/employee-login',
+  '/api/auth/activate',
+])
 const OPEN_PREFIXES = ['/api/invites/']
 const isOpen = (path: string) => OPEN.has(path) || OPEN_PREFIXES.some((prefix) => path.startsWith(prefix))
 /** Requests that only read, and so cannot be used to change something from another site */

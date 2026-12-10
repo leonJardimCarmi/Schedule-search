@@ -4,7 +4,7 @@
 //   GET    /api/team                    who is in it, and who is invited   (owner and managers)
 //   POST   /api/team/invites            { email } -> 201 InviteCreated      (owner)
 //   DELETE /api/team/invites/:id        cancels an invitation -> 204       (owner)
-//   DELETE /api/team/members/:personId  takes a manager out -> 204         (owner)
+//   DELETE /api/team/members/:personId  takes someone out -> 204           (owner; managers: employees)
 //   GET    /api/invites/:token          what the invitation is             (open)
 //   POST   /api/invites/:token/accept   joins, signed in -> Me             (open)
 import type {
@@ -126,13 +126,19 @@ export function teamRoutes(
 
   app.delete<{ Params: { personId: string } }>(
     '/api/team/members/:personId',
-    { preValidation: ownerOnly, schema: { params: idParam('personId') } },
+    { preValidation: managersOnly, schema: { params: idParam('personId') } },
     async (request, reply) => {
-      const removed = removeMember(db, request.auth!.business.id, Number(request.params.personId))
+      const { auth } = request
+      const removed = removeMember(db, auth!.business.id, Number(request.params.personId), auth!.role)
       if (removed.ok) return reply.code(204).send()
-      return removed.reason === 'owner'
-        ? send(reply, 403, { error: 'notAllowed', message: 'the owner stays in the business' })
-        : send(reply, 404, { error: 'notMember', message: 'no such person in this business' })
+      switch (removed.reason) {
+        case 'owner':
+          return send(reply, 403, { error: 'notAllowed', message: 'the owner stays in the business' })
+        case 'notAllowed':
+          return send(reply, 403, { error: 'notAllowed', message: 'only the owner may remove a manager' })
+        case 'notMember':
+          return send(reply, 404, { error: 'notMember', message: 'no such person in this business' })
+      }
     },
   )
 

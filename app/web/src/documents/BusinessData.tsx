@@ -3,6 +3,7 @@ import type { DocumentKind } from '@schedule-search/shared'
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
 import { useMe } from '../auth/authContext.ts'
+import { EmployeeApp } from '../team/EmployeeApp.tsx'
 import { asInUse, type InUse } from '../load/inUse.ts'
 import { OpenedResultProvider } from '../load/OpenedResultProvider.tsx'
 import type { HandMade } from '../manual/handMade.ts'
@@ -22,6 +23,8 @@ import { useSyncedDocument } from './useSyncedDocument.ts'
  */
 export function BusinessData() {
   const me = useMe()
+  // An employee has no access to the business's work (A22): their own app instead (6.6)
+  if (me.role === 'employee') return <EmployeeApp />
   return <Business key={me.business.id} />
 }
 
