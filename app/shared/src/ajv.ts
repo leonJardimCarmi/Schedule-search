@@ -18,8 +18,10 @@ export const MAX_ERRORS = 20
 // to the rest of the file) leave out "type" on purpose, as JSON Schema
 // allows, and Ajv's style check would print 14 warnings on every compile.
 // Every other strict check stays on. The schemas are the engine's (A2).
+export const AJV_OPTIONS = { allErrors: true, strictTypes: false } as const
+
 export function newAjv(): Ajv2020 {
-  return new Ajv2020({ allErrors: true, strictTypes: false })
+  return new Ajv2020(AJV_OPTIONS)
 }
 
 export function toSchemaErrors(errors: ErrorObject[] | null | undefined): SchemaError[] {

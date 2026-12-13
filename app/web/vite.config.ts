@@ -1,10 +1,12 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
+import { ajvStandalone } from './ajvStandalone.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  // The contract's checks as code written ahead of time, for the CSP (A24)
+  plugins: [ajvStandalone(), react()],
   server: {
     // The API is the server's (A13): in development the site and the server
     // look to the browser like one address, as they will when deployed (3.5)

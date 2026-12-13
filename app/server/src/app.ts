@@ -7,6 +7,7 @@ import { authGuard } from './auth/guard.ts'
 import type { ScryptCost } from './auth/password.ts'
 import { authRoutes } from './auth/routes.ts'
 import { openDatabase } from './db/database.ts'
+import { securityHeaders } from './security.ts'
 import { documentRoutes } from './documents/routes.ts'
 import { employeeRoutes } from './team/employeeRoutes.ts'
 import { teamRoutes } from './team/routes.ts'
@@ -16,6 +17,13 @@ import { checkRoutes } from './runs/checkRoutes.ts'
 import { createRunner } from './runs/runner.ts'
 import { runRoutes } from './runs/routes.ts'
 import { isPageRequest, sendIndex, serveWeb } from './web.ts'
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Every route the server has, as it was added: the permissions test checks each (6.7) */
+    routeList: { method: string; url: string }[]
+  }
+}
 
 export interface AppOptions {
   logger?: boolean
@@ -51,6 +59,14 @@ export function buildApp({
     // that is not exactly right is refused instead (A15).
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } },
   })
+
+  // Every route, from the first one on: added before any of them
+  const routeList: FastifyInstance['routeList'] = []
+  app.decorate('routeList', routeList)
+  app.addHook('onRoute', ({ method, url }) => {
+    for (const one of [method].flat()) routeList.push({ method: one, url })
+  })
+  securityHeaders(app)
 
   if (webRoot) serveWeb(app, webRoot)
 

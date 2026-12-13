@@ -6,17 +6,12 @@
 //
 // Its own entry point, "@schedule-search/shared/problem", and not in index.ts:
 // the site loads it only when it needs it (A18), so it is not in the first page.
-import schema from '../../../contract/problem.schema.json' with { type: 'json' }
-import scheduleSchema from '../../../contract/schedule.schema.json' with { type: 'json' }
-import { newAjv, toSchemaErrors, type SchemaError } from './ajv.ts'
+import { toSchemaErrors, type SchemaError } from './ajv.ts'
+import { validateProblem as validate, validateSchedule } from './compiledProblem.ts'
 import type { ScheduleSearchProblemInput } from './generated/problem.ts'
 import type { ScheduleSearchScheduleForCheck } from './generated/schedule.ts'
 
 export type ProblemCheck = { ok: true; problem: ScheduleSearchProblemInput } | { ok: false; errors: SchemaError[] }
-
-const ajv = newAjv()
-const validate = ajv.compile<ScheduleSearchProblemInput>(schema)
-const validateSchedule = ajv.compile<ScheduleSearchScheduleForCheck>(scheduleSchema)
 
 export function checkProblem(data: unknown): ProblemCheck {
   return validate(data) ? { ok: true, problem: data } : { ok: false, errors: toSchemaErrors(validate.errors) }

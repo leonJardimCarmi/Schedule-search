@@ -4,6 +4,9 @@ node_modules/
 # The server's database (A22): real people's accounts, never in Git
 server/data/
 
+# The checks written ahead of time by a test (web/ajvStandalone.test.ts), if it stops half way
+web/.standalone-*/
+
 # Build output
 dist/
 *.tsbuildinfo

@@ -3,8 +3,8 @@
 // a file the user opens can be anything, so it is checked here before the
 // app reads it. Used by the web site, and by the server for what the engine
 // writes (A13).
-import schema from '../../../contract/result.schema.json' with { type: 'json' }
-import { newAjv, toSchemaErrors, type SchemaError } from './ajv.ts'
+import { toSchemaErrors, type SchemaError } from './ajv.ts'
+import { validateResult as validate } from './compiled.ts'
 import type { ScheduleSearchResult } from './generated/result.ts'
 import { SUPPORTED_FORMAT_VERSION } from './version.ts'
 
@@ -18,8 +18,6 @@ export type ResultProblem =
 export type ResultCheck =
   | { ok: true; result: ScheduleSearchResult }
   | { ok: false; problem: ResultProblem }
-
-const validate = newAjv().compile<ScheduleSearchResult>(schema)
 
 /** Checks data that was already parsed (for example an imported JSON). */
 export function checkResult(data: unknown): ResultCheck {
