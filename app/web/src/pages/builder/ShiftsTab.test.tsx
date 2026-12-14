@@ -46,6 +46,20 @@ describe('the shifts tab', () => {
     expect(screen.getByText(/^19 משמרות\./)).toBeInTheDocument()
   })
 
+  it('a name for a shift of the usual week: kept, an empty one is none, and the problem has none', async () => {
+    const { user } = openShifts()
+    await user.click(await screen.findByRole('button', { name: /התחל משלוש משמרות ביום/ }))
+    const name = screen.getByLabelText('שם, ראשון, משמרת 1')
+    expect(name).toHaveValue('בוקר')
+    await user.clear(name)
+    await user.type(name, 'פתיחה')
+    await user.clear(screen.getByLabelText('שם, ראשון, משמרת 2'))
+    expect(savedTemplate()?.days[0][0].name).toBe('פתיחה')
+    expect(savedTemplate()?.days[0][1]).not.toHaveProperty('name')
+    await user.click(screen.getByRole('button', { name: make }))
+    expect(savedDraft()!.draft.shifts.some((s) => 'name' in s)).toBe(false)
+  })
+
   it('a field to fix in the usual week: said next to it, and no shifts are made from it', async () => {
     const { user } = openShifts()
     await user.click(await screen.findByRole('button', { name: /התחל משלוש משמרות ביום/ }))

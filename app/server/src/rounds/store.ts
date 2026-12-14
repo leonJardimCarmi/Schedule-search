@@ -1,6 +1,6 @@
 // Rounds of sending availability, and what each employee sent (A25, step
 // 7.1). Every query names the business, which comes from the session.
-import type { AvailabilityLine, Round, Submission } from '@schedule-search/shared'
+import type { DayAnswer, Round, RoundShift, ShiftAnswer, Submission } from '@schedule-search/shared'
 import type { DatabaseSync } from 'node:sqlite'
 
 /** Today, as a date of the calendar where the server runs (YYYY-MM-DD) */
@@ -14,6 +14,7 @@ interface RoundRow {
   period_end: string
   deadline: string
   closed_at: string | null
+  shifts: string
 }
 
 function toRound(row: RoundRow, now: Date): Round {
@@ -22,6 +23,7 @@ function toRound(row: RoundRow, now: Date): Round {
     period: { start: row.period_start, end: row.period_end },
     deadline: row.deadline,
     open: row.closed_at === null && today(now) <= row.deadline,
+    shifts: JSON.parse(row.shifts) as RoundShift[],
   }
 }
 
@@ -30,7 +32,7 @@ function toRound(row: RoundRow, now: Date): Round {
 export function currentRound(db: DatabaseSync, businessId: number, now: Date): Round | null {
   const row = db
     .prepare(
-      `SELECT id, period_start, period_end, deadline, closed_at FROM availability_rounds
+      `SELECT id, period_start, period_end, deadline, closed_at, shifts FROM availability_rounds
        WHERE business_id = ? ORDER BY id DESC LIMIT 1`,
     )
     .get(businessId) as RoundRow | undefined
@@ -43,7 +45,7 @@ export type Opened = { ok: true; round: Round } | { ok: false }
 export function openRound(
   db: DatabaseSync,
   businessId: number,
-  { period, deadline }: { period: { start: string; end: string }; deadline: string },
+  { period, deadline, shifts }: { period: { start: string; end: string }; deadline: string; shifts: RoundShift[] },
   personId: number,
   now: Date,
 ): Opened {
@@ -55,9 +57,9 @@ export function openRound(
     return { ok: false }
   }
   db.prepare(
-    `INSERT INTO availability_rounds (business_id, period_start, period_end, deadline, created_by, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(businessId, period.start, period.end, deadline, personId, now.toISOString())
+    `INSERT INTO availability_rounds (business_id, period_start, period_end, deadline, shifts, created_by, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(businessId, period.start, period.end, deadline, JSON.stringify(shifts), personId, now.toISOString())
   // The open round is the current one
   return { ok: true, round: currentRound(db, businessId, now)! }
 }
@@ -73,7 +75,8 @@ export function closeRound(db: DatabaseSync, businessId: number, now: Date): boo
 function toSubmission(row: Record<string, unknown>): Submission {
   return {
     employeeId: Number(row.employee_id),
-    lines: JSON.parse(String(row.lines)) as AvailabilityLine[],
+    answers: JSON.parse(String(row.answers)) as ShiftAnswer[],
+    days: JSON.parse(String(row.days)) as DayAnswer[],
     note: (row.note as string | null) ?? null,
     submittedAt: String(row.submitted_at),
   }
@@ -82,7 +85,7 @@ function toSubmission(row: Record<string, unknown>): Submission {
 export function submissions(db: DatabaseSync, roundId: number): Submission[] {
   return db
     .prepare(
-      'SELECT employee_id, lines, note, submitted_at FROM availability_submissions WHERE round_id = ? ORDER BY employee_id',
+      'SELECT employee_id, answers, days, note, submitted_at FROM availability_submissions WHERE round_id = ? ORDER BY employee_id',
     )
     .all(roundId)
     .map(toSubmission)
@@ -91,7 +94,7 @@ export function submissions(db: DatabaseSync, roundId: number): Submission[] {
 export function submissionOf(db: DatabaseSync, roundId: number, employeeId: number): Submission | null {
   const row = db
     .prepare(
-      'SELECT employee_id, lines, note, submitted_at FROM availability_submissions WHERE round_id = ? AND employee_id = ?',
+      'SELECT employee_id, answers, days, note, submitted_at FROM availability_submissions WHERE round_id = ? AND employee_id = ?',
     )
     .get(roundId, employeeId)
   return row ? toSubmission(row) : null
@@ -101,20 +104,16 @@ export function submissionOf(db: DatabaseSync, roundId: number, employeeId: numb
 export function saveSubmission(
   db: DatabaseSync,
   roundId: number,
-  {
-    employeeId,
-    personId,
-    lines,
-    note,
-  }: { employeeId: number; personId: number; lines: AvailabilityLine[]; note: string | null },
+  { employeeId, personId, answers, days, note }: Omit<Submission, 'submittedAt'> & { personId: number },
   now: Date,
 ): Submission {
   const at = now.toISOString()
   db.prepare(
-    `INSERT INTO availability_submissions (round_id, employee_id, person_id, lines, note, submitted_at)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO availability_submissions (round_id, employee_id, person_id, answers, days, note, submitted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (round_id, employee_id) DO UPDATE
-       SET person_id = excluded.person_id, lines = excluded.lines, note = excluded.note, submitted_at = excluded.submitted_at`,
-  ).run(roundId, employeeId, personId, JSON.stringify(lines), note, at)
-  return { employeeId, lines, note, submittedAt: at }
+       SET person_id = excluded.person_id, answers = excluded.answers, days = excluded.days,
+           note = excluded.note, submitted_at = excluded.submitted_at`,
+  ).run(roundId, employeeId, personId, JSON.stringify(answers), JSON.stringify(days), note, at)
+  return { employeeId, answers, days, note, submittedAt: at }
 }

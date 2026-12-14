@@ -18,12 +18,13 @@ export function TemplateEditor({ template, onChange, roles }: Props) {
 
   const setDayShifts = (update: (shifts: TemplateShift[]) => TemplateShift[]) =>
     onChange({ days: template.days.map((s, i) => (i === day ? update(s) : s)) })
-  const changeShift = (index: number, changes: Partial<ShiftValues & { code: string }>) =>
+  const changeShift = (index: number, changes: Partial<ShiftValues & { code: string; name: string }>) =>
     setDayShifts((s) =>
       s.map((shift, i) => {
         if (i !== index) return shift
         const updated = { ...shift, ...changes }
         if (!updated.role) delete updated.role
+        if (!updated.name?.trim()) delete updated.name
         return updated
       }),
     )
@@ -41,7 +42,7 @@ export function TemplateEditor({ template, onChange, roles }: Props) {
           <Text fw={700}>השבוע הרגיל</Text>
           <Text size="sm" c="dimmed">
             המשמרות של כל יום בשבוע. זו ברירת המחדל שלך: היא נשמרת, ומשמשת לכל תקופה. הקוד (למשל M) יחד עם התאריך
-            הוא המספר של המשמרת, כמו 1202-M.
+            הוא המספר של המשמרת, כמו 1202-M. השם (למשל פתיחה) הוא מה שהעובדים רואים כשהם מגישים זמינות.
           </Text>
         </div>
 
@@ -66,6 +67,14 @@ export function TemplateEditor({ template, onChange, roles }: Props) {
           const who = `${dayNames[day]}, ${shift.code || i + 1}`
           return (
             <Group key={i} gap="xs" align="flex-start" wrap="nowrap">
+              <TextInput
+                aria-label={`שם, ${dayNames[day]}, משמרת ${i + 1}`}
+                value={shift.name ?? ''}
+                onChange={(e) => changeShift(i, { name: e.currentTarget.value })}
+                placeholder="למשל פתיחה"
+                maxLength={40}
+                w={120}
+              />
               <TextInput
                 aria-label={`קוד, ${dayNames[day]}, משמרת ${i + 1}`}
                 value={shift.code}

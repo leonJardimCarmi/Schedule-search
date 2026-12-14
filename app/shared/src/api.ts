@@ -106,7 +106,19 @@ export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
 /** One line of availability, as the problem file has it (D5): the same lines an employee sends (A25) */
 export type AvailabilityLine = Availability
 
-/** A round of sending availability (A25, step 7.1) */
+/** A shift of a round, as the employees see it: the problem's shift, with the name of the weekly template (7.2b) */
+export interface RoundShift {
+  /** The problem's shift id ("0103-M") */
+  id: string
+  date: string
+  /** "HH:MM-HH:MM", as the problem's shift */
+  time: string
+  /** The name in the weekly template ("פתיחה"); absent when it has none */
+  name?: string
+  role?: string
+}
+
+/** A round of sending availability (A25, steps 7.1 and 7.2b) */
 export interface Round {
   id: number
   period: { start: string; end: string }
@@ -114,20 +126,43 @@ export interface Round {
   deadline: string
   /** Open: employees may send. Closed by the manager, or past the deadline. */
   open: boolean
+  /** The shifts of the period when the round opened, in the problem's order */
+  shifts: RoundShift[]
+}
+
+/**
+ * What an employee answers for one shift. "unavailable" is for the manager
+ * to read: in the problem it is the same as no answer (no line), because the
+ * engine's unavailable would block every shift it touches (7.2b, A25).
+ */
+export interface ShiftAnswer {
+  shift: string
+  type: AvailabilityLine['type']
+}
+
+/** Something an employee says about one day: a note for the manager, and whether a double is fine */
+export interface DayAnswer {
+  date: string
+  /** "יכול רק עד 15:00": read by the manager, not by the engine */
+  note?: string
+  /** A double (two shifts in a row) is fine on this day (D16) */
+  double?: boolean
 }
 
 /** What one employee sent */
 export interface Submission {
   employeeId: number
-  lines: AvailabilityLine[]
+  answers: ShiftAnswer[]
+  days: DayAnswer[]
   note: string | null
   submittedAt: string
 }
 
-/** POST /api/rounds (owner and managers): a new round */
+/** POST /api/rounds (owner and managers): a new round, with the period's shifts */
 export interface OpenRoundRequest {
   period: { start: string; end: string }
   deadline: string
+  shifts: RoundShift[]
 }
 
 /** GET /api/rounds/current (owner and managers): the round, and everything sent */
@@ -143,9 +178,10 @@ export interface MyRound {
   mine: Submission | null
 }
 
-/** PUT /api/my/round (an employee): their availability for the round */
+/** PUT /api/my/round (an employee): their answers for the round */
 export interface SendAvailabilityRequest {
-  lines: AvailabilityLine[]
+  answers: ShiftAnswer[]
+  days?: DayAnswer[]
   note?: string
 }
 

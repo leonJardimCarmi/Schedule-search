@@ -48,12 +48,10 @@ export function EmployeeApp() {
   const [round, setRound] = useLoaded(myApi.round)
   // The tab that needs them, chosen once when the round has loaded: sending
   // must not move them to another tab
+  // (state adjusted while rendering, as React suggests, and not in an effect)
   const [chosen, setChosen] = useState<string | null>(null)
-  const roundLoaded = round.status !== 'loading'
   const waiting = waitingForThem(round)
-  useEffect(() => {
-    if (roundLoaded) setChosen((tab) => tab ?? (waiting ? 'availability' : 'shifts'))
-  }, [roundLoaded, waiting])
+  if (chosen === null && round.status !== 'loading') setChosen(waiting ? 'availability' : 'shifts')
   const tab = chosen ?? 'shifts'
 
   return (

@@ -16,6 +16,9 @@ export interface TemplateShift {
   min: number
   wanted: number
   role?: string
+  /** "פתיחה": what the employees see when they send their availability (7.2b). The
+   *  problem file has no names, so it stays here: the engine knows the shift by its id. */
+  name?: string
 }
 
 /** The shifts of each day of the week: 0 is Sunday (as Date.getUTCDay), 6 is Saturday */
@@ -28,9 +31,9 @@ export const emptyTemplate = (): WeekTemplate => ({ days: [[], [], [], [], [], [
 /** A common start: three shifts every day, one person each (the manager changes it) */
 export function threeShiftsTemplate(): WeekTemplate {
   const day = (): TemplateShift[] => [
-    { code: 'M', time: '07:00-15:00', min: 1, wanted: 1 },
-    { code: 'E', time: '15:00-23:00', min: 1, wanted: 1 },
-    { code: 'N', time: '23:00-07:00', min: 1, wanted: 1 },
+    { code: 'M', name: 'בוקר', time: '07:00-15:00', min: 1, wanted: 1 },
+    { code: 'E', name: 'ערב', time: '15:00-23:00', min: 1, wanted: 1 },
+    { code: 'N', name: 'לילה', time: '23:00-07:00', min: 1, wanted: 1 },
   ]
   return { days: Array.from({ length: 7 }, day) }
 }
@@ -119,7 +122,8 @@ export function isTemplateShaped(value: unknown): value is WeekTemplate {
             typeof s.code === 'string' &&
             typeof s.time === 'string' &&
             typeof s.min === 'number' &&
-            typeof s.wanted === 'number',
+            typeof s.wanted === 'number' &&
+            (s.name === undefined || typeof s.name === 'string'),
         ),
     )
   )

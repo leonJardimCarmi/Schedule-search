@@ -107,5 +107,8 @@ describe('what is wrong with a shift of the template', () => {
     expect(isTemplateShaped(threeShiftsTemplate())).toBe(true)
     expect(isTemplateShaped({ days: [[], []] })).toBe(false)
     expect(isTemplateShaped({ days: [[{ code: 'M' }], [], [], [], [], [], []] })).toBe(false)
+    const named = { code: 'M', time: '07:00-15:00', min: 1, wanted: 1, name: 'פתיחה' }
+    expect(isTemplateShaped({ days: [[named], [], [], [], [], [], []] })).toBe(true)
+    expect(isTemplateShaped({ days: [[{ ...named, name: 7 }], [], [], [], [], [], []] })).toBe(false)
   })
 })
