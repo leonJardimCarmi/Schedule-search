@@ -32,6 +32,41 @@ describe('pages', () => {
     expect(within(menu).getByRole('link', { name: 'עמוד ראשי' })).not.toHaveAttribute('aria-current')
   })
 
+  it('on a narrow screen, ☰ opens a menu with the pages, the file and signing out; a page closes it (7.6)', async () => {
+    const user = userEvent.setup()
+    const { router } = renderApp('/')
+    await screen.findByRole('navigation', { name: 'ניווט' })
+    // jsdom is 1024 wide, so the media rule hides ☰ as on a wide screen, and a hidden element has no
+    // accessible name there: it is found by its label
+    const burger = screen.getByLabelText('תפריט', { selector: 'button' })
+    // Closed, nothing of it is drawn: the header has it all on a wide screen
+    expect(screen.queryByRole('navigation', { name: 'ניווט בתפריט' })).not.toBeInTheDocument()
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(burger)
+    expect(burger).toHaveAttribute('aria-expanded', 'true')
+    const menu = screen.getByRole('navigation', { name: 'ניווט בתפריט' })
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['עמוד ראשי', 'סידורים', 'בניית סידור', 'צוות'])
+    expect(within(menu).getByRole('link', { name: 'עמוד ראשי' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getAllByRole('button', { name: 'יציאה' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'פתח קובץ תוצאה' })).toHaveLength(2)
+
+    // ☰ again closes it, and opens it again
+    await user.click(burger)
+    expect(screen.queryByRole('navigation', { name: 'ניווט בתפריט' })).not.toBeInTheDocument()
+    await user.click(burger)
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'ניווט בתפריט' })).getByRole('link', { name: 'צוות' }),
+    )
+    expect(router.state.location.pathname).toBe('/team')
+    expect(screen.queryByRole('navigation', { name: 'ניווט בתפריט' })).not.toBeInTheDocument()
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('the schedules page links to each schedule', async () => {
     const user = userEvent.setup()
     const { router } = renderApp('/schedules')

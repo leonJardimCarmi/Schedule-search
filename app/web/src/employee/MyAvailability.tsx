@@ -168,14 +168,16 @@ function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
         </Button>
       </Group>
       {weeks.length > 1 && (
-        <SegmentedControl
-          aria-label="שבוע"
-          value={String(week)}
-          onChange={(value) => setWeek(Number(value))}
-          data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
-          fullWidth
-          size="xs"
-        />
+        <div style={{ overflowX: 'auto' }}>
+          <SegmentedControl
+            aria-label="שבוע"
+            value={String(week)}
+            onChange={(value) => setWeek(Number(value))}
+            data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
+            fullWidth
+            size="xs"
+          />
+        </div>
       )}
       <WeekTable
         dates={dates}
@@ -408,13 +410,15 @@ export function SubmissionView({ round, submission }: { round: Round; submission
   return (
     <Stack gap="xs">
       {weeks.length > 1 && (
-        <SegmentedControl
-          aria-label="שבוע"
-          value={String(week)}
-          onChange={(value) => setWeek(Number(value))}
-          data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
-          size="xs"
-        />
+        <div style={{ overflowX: 'auto' }}>
+          <SegmentedControl
+            aria-label="שבוע"
+            value={String(week)}
+            onChange={(value) => setWeek(Number(value))}
+            data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
+            size="xs"
+          />
+        </div>
       )}
       <WeekTable dates={dates} shifts={round.shifts} answers={submission.answers} days={submission.days} />
       {withHours.length > 0 && (

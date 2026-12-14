@@ -96,7 +96,8 @@ export function RulesTab() {
                   </Text>
                 </Table.Td>
                 <Table.Td w={170}>
-                  <Group gap={4} wrap="nowrap">
+                  {/* On a narrow screen the end goes under the start (7.6) */}
+                  <Group gap={4}>
                     <TextInput
                       type="time"
                       aria-label="חלון הלילה, מ־"

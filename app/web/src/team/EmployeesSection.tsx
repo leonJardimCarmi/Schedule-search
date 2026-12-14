@@ -151,42 +151,44 @@ export function EmployeesSection({ accounts, onChanged }: Props) {
       {draft.employees.length === 0 && notInProblem.length === 0 ? (
         <Text size="sm">עוד אין עובדים בבעיה. מוסיפים אותם בלשונית "עובדים" של "בניית סידור".</Text>
       ) : (
-        <Table aria-label="עובדים">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>מספר</Table.Th>
-              <Table.Th>שם</Table.Th>
-              <Table.Th>תפקידים</Table.Th>
-              <Table.Th>כניסה</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {draft.employees.map((employee) => (
-              <Table.Tr key={employee.id}>
-                <Table.Td>{employee.id}</Table.Td>
-                <Table.Td>
-                  <bdi>{employee.name}</bdi>
-                </Table.Td>
-                <Table.Td>{employee.roles?.join(', ')}</Table.Td>
-                <Table.Td>{accountCell(employee.id, employee.name)}</Table.Td>
+        <Table.ScrollContainer minWidth={480} type="native">
+          <Table aria-label="עובדים">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>מספר</Table.Th>
+                <Table.Th>שם</Table.Th>
+                <Table.Th>תפקידים</Table.Th>
+                <Table.Th>כניסה</Table.Th>
               </Table.Tr>
-            ))}
-            {notInProblem.map((account) => (
-              <Table.Tr key={`account-${account.personId}`}>
-                <Table.Td>{account.employeeId}</Table.Td>
-                <Table.Td>
-                  <bdi>{account.displayName}</bdi>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm" c="dimmed">
-                    לא בבעיה הנוכחית
-                  </Text>
-                </Table.Td>
-                <Table.Td>{accountActions(account, account.displayName)}</Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {draft.employees.map((employee) => (
+                <Table.Tr key={employee.id}>
+                  <Table.Td>{employee.id}</Table.Td>
+                  <Table.Td>
+                    <bdi>{employee.name}</bdi>
+                  </Table.Td>
+                  <Table.Td>{employee.roles?.join(', ')}</Table.Td>
+                  <Table.Td>{accountCell(employee.id, employee.name)}</Table.Td>
+                </Table.Tr>
+              ))}
+              {notInProblem.map((account) => (
+                <Table.Tr key={`account-${account.personId}`}>
+                  <Table.Td>{account.employeeId}</Table.Td>
+                  <Table.Td>
+                    <bdi>{account.displayName}</bdi>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" c="dimmed">
+                      לא בבעיה הנוכחית
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{accountActions(account, account.displayName)}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       )}
     </Stack>
   )

@@ -23,7 +23,7 @@ interface Props {
 export function ShiftFields({ who, value, onChange, problems, roles }: Props) {
   const [start = '', end = ''] = value.time.split('-')
   return (
-    <Group gap="xs" align="flex-start" wrap="nowrap">
+    <Group gap="xs" align="flex-start">
       <TextInput
         type="time"
         aria-label={`התחלה, ${who}`}

@@ -62,7 +62,10 @@ export function AvailabilityTab() {
       <Card withBorder>
         <Stack>
           <Group justify="space-between">
-            <SegmentedControl value={brush} onChange={(v) => setBrush(v as Brush)} data={brushes} aria-label="מה לחיצה עושה" />
+            {/* Five brushes do not fit a phone: the row scrolls sideways (7.6) */}
+            <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+              <SegmentedControl value={brush} onChange={(v) => setBrush(v as Brush)} data={brushes} aria-label="מה לחיצה עושה" />
+            </div>
             <Text size="sm" c="dimmed">
               {brush === 'hours'
                 ? 'לחיצה על יום פותחת את השורות שלו: שעות וכפולות.'

@@ -66,63 +66,67 @@ export function TeamPage() {
       {loaded.status === 'failed' && <Alert color="red">{loaded.text}</Alert>}
       {loaded.status === 'ready' && (
         <>
-          <Table aria-label="מי בעסק">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>שם</Table.Th>
-                <Table.Th>מייל</Table.Th>
-                <Table.Th>תפקיד</Table.Th>
-                {isOwner && <Table.Th />}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {loaded.team.members
-                .filter((member) => member.role !== 'employee')
-                .map((member) => (
-                  <MemberRow
-                    key={member.personId}
-                    member={member}
-                    isMe={member.personId === me.person.id}
-                    actions={isOwner}
-                    canRemove={isOwner && member.role !== 'owner'}
-                    confirming={confirmRemove === member.personId}
-                    onAsk={() => setConfirmRemove(member.personId)}
-                    onCancel={() => setConfirmRemove(null)}
-                    onRemove={() => act(() => teamApi.remove(member.personId))}
-                  />
-                ))}
-            </Table.Tbody>
-          </Table>
+          <Table.ScrollContainer minWidth={420} type="native">
+            <Table aria-label="מי בעסק">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>שם</Table.Th>
+                  <Table.Th>מייל</Table.Th>
+                  <Table.Th>תפקיד</Table.Th>
+                  {isOwner && <Table.Th />}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {loaded.team.members
+                  .filter((member) => member.role !== 'employee')
+                  .map((member) => (
+                    <MemberRow
+                      key={member.personId}
+                      member={member}
+                      isMe={member.personId === me.person.id}
+                      actions={isOwner}
+                      canRemove={isOwner && member.role !== 'owner'}
+                      confirming={confirmRemove === member.personId}
+                      onAsk={() => setConfirmRemove(member.personId)}
+                      onCancel={() => setConfirmRemove(null)}
+                      onRemove={() => act(() => teamApi.remove(member.personId))}
+                    />
+                  ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
 
           {loaded.team.invites.length > 0 && (
             <Stack gap="xs">
               <Text fw={700}>הזמנות שעוד לא נוצלו</Text>
-              <Table aria-label="הזמנות">
-                <Table.Tbody>
-                  {loaded.team.invites.map((invite) => (
-                    <Table.Tr key={invite.id}>
-                      <Table.Td>
-                        <bdi>{invite.email}</bdi>
-                      </Table.Td>
-                      <Table.Td>{ROLE_NAMES[invite.role]}</Table.Td>
-                      <Table.Td>בתוקף עד {dateText(invite.expiresAt)}</Table.Td>
-                      {isOwner && (
+              <Table.ScrollContainer minWidth={420} type="native">
+                <Table aria-label="הזמנות">
+                  <Table.Tbody>
+                    {loaded.team.invites.map((invite) => (
+                      <Table.Tr key={invite.id}>
                         <Table.Td>
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            color="red"
-                            aria-label={`בטל את ההזמנה של ${invite.email}`}
-                            onClick={() => act(() => teamApi.cancelInvite(invite.id))}
-                          >
-                            בטל
-                          </Button>
+                          <bdi>{invite.email}</bdi>
                         </Table.Td>
-                      )}
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
+                        <Table.Td>{ROLE_NAMES[invite.role]}</Table.Td>
+                        <Table.Td>בתוקף עד {dateText(invite.expiresAt)}</Table.Td>
+                        {isOwner && (
+                          <Table.Td>
+                            <Button
+                              size="xs"
+                              variant="subtle"
+                              color="red"
+                              aria-label={`בטל את ההזמנה של ${invite.email}`}
+                              onClick={() => act(() => teamApi.cancelInvite(invite.id))}
+                            >
+                              בטל
+                            </Button>
+                          </Table.Td>
+                        )}
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
             </Stack>
           )}
 

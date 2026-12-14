@@ -54,19 +54,22 @@ export function TemplateEditor({ template, onChange, roles }: Props) {
           </Group>
         )}
 
-        <SegmentedControl
-          value={String(day)}
-          onChange={(value) => setDay(Number(value))}
-          data={dayNames.map((name, i) => ({ value: String(i), label: `${name} (${template.days[i].length})` }))}
-          aria-label="יום בשבוע"
-        />
+        {/* Seven days do not fit a phone: the row scrolls sideways (7.6) */}
+        <div style={{ overflowX: 'auto' }}>
+          <SegmentedControl
+            value={String(day)}
+            onChange={(value) => setDay(Number(value))}
+            data={dayNames.map((name, i) => ({ value: String(i), label: `${name} (${template.days[i].length})` }))}
+            aria-label="יום בשבוע"
+          />
+        </div>
 
         {shifts.length === 0 && <Text c="dimmed">אין משמרות ביום {dayNames[day]}.</Text>}
         {shifts.map((shift, i) => {
           const problems = templateShiftProblems(shift, shifts)
           const who = `${dayNames[day]}, ${shift.code || i + 1}`
           return (
-            <Group key={i} gap="xs" align="flex-start" wrap="nowrap">
+            <Group key={i} gap="xs" align="flex-start">
               <TextInput
                 aria-label={`שם, ${dayNames[day]}, משמרת ${i + 1}`}
                 value={shift.name ?? ''}

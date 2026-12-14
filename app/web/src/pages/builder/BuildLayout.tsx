@@ -21,6 +21,11 @@ export function BuildLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const tab = location.pathname.split('/')[2] ?? buildTabs[0].path
+  // On a narrow screen the open tab may be out of the row (a link to fix a field opens one): it is brought in
+  useEffect(() => {
+    const open = document.querySelector('[role="tab"][aria-selected="true"]')
+    open?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
   const [openError, setOpenError] = useState<{ name: string; problem: Exclude<OpenedProblem, { ok: true }> } | null>(
     null,
   )
@@ -114,11 +119,13 @@ export function BuildLayout() {
       )}
 
       <Tabs value={tab} onChange={(value) => value && navigate(`/build/${value}`)}>
-        <Tabs.List>
+        {/* One row that scrolls sideways on a narrow screen (7.6), and not lines of tabs */}
+        <Tabs.List style={{ flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden' }}>
           {buildTabs.map((t) => (
             <Tabs.Tab
               key={t.path}
               value={t.path}
+              style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
               rightSection={
                 errorsByTab[t.path] ? (
                   <Badge size="xs" color="red" circle aria-label={errorsByTab[t.path] === 1 ? 'שגיאה אחת' : `${errorsByTab[t.path]} שגיאות`}>
