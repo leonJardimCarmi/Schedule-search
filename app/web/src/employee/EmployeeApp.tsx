@@ -1,12 +1,12 @@
-import { Alert, AppShell, Badge, Button, Card, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core'
-import type { MyRound, MyShifts } from '@schedule-search/shared'
+import { Alert, AppShell, Badge, Button, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core'
+import type { MyRound } from '@schedule-search/shared'
 import { useEffect, useState } from 'react'
 import { ApiRequestError } from '../api/request.ts'
 import { useAuth, useMe } from '../auth/authContext.ts'
-import { dayName, formatDayMonth } from '../result/format.ts'
 import { apiErrorText } from '../run/runText.ts'
 import { myApi } from './api.ts'
 import { MyAvailability } from './MyAvailability.tsx'
+import { MyShiftsView } from './MyShiftsView.tsx'
 
 export type Loaded<T> = { status: 'loading' } | { status: 'failed'; text: string } | { status: 'ready'; value: T }
 
@@ -93,7 +93,7 @@ export function EmployeeApp() {
               <Title order={2}>המשמרות שלי</Title>
               {shifts.status === 'loading' && <Loader size="sm" aria-label="טוען את המשמרות" />}
               {shifts.status === 'failed' && <Alert color="red">{shifts.text}</Alert>}
-              {shifts.status === 'ready' && <ShiftList mine={shifts.value} />}
+              {shifts.status === 'ready' && <MyShiftsView mine={shifts.value} />}
             </Stack>
           </Tabs.Panel>
           <Tabs.Panel value="availability">
@@ -109,48 +109,5 @@ export function EmployeeApp() {
         </Tabs>
       </AppShell.Main>
     </AppShell>
-  )
-}
-
-function ShiftList({ mine }: { mine: MyShifts }) {
-  if (!mine.schedule) return <Text>עוד אין סידור שבשימוש. כשהמנהל יבחר סידור, המשמרות שלך יופיעו כאן.</Text>
-  const { period } = mine.schedule
-  return (
-    <Stack>
-      <Text size="sm" c="dimmed">
-        הסידור לתקופה {formatDayMonth(period.start)} – {formatDayMonth(period.end)}
-      </Text>
-      {!mine.inProblem && (
-        <Alert color="yellow">אינך מופיע/ה בסידור הזה. אם זו טעות, כדאי לבדוק עם המנהל את מספר העובד שלך.</Alert>
-      )}
-      {mine.inProblem && mine.shifts.length === 0 && <Text>אין לך משמרות בסידור הזה.</Text>}
-      {mine.shifts.length > 0 && (
-        <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }} aria-label="המשמרות שלי">
-          {mine.shifts.map((shift) => (
-            <Card key={shift.shift} withBorder padding="sm" component="li">
-              <Group justify="space-between" wrap="nowrap">
-                <Text fw={700}>
-                  {dayName(shift.date)} {formatDayMonth(shift.date)}
-                </Text>
-                <Text dir="ltr">{shift.time}</Text>
-              </Group>
-              <Group gap="xs" mt={4}>
-                {shift.role && <Badge variant="light">{shift.role}</Badge>}
-                {shift.preferred && (
-                  <Badge color="green" variant="light">
-                    ★ ביקשת אותה
-                  </Badge>
-                )}
-                {shift.double && (
-                  <Badge color="orange" variant="light">
-                    כפולה
-                  </Badge>
-                )}
-              </Group>
-            </Card>
-          ))}
-        </Stack>
-      )}
-    </Stack>
   )
 }

@@ -271,6 +271,16 @@ export interface MyShifts {
   /** Whether the employee is in that schedule's problem at all */
   inProblem: boolean
   shifts: MyShift[]
+  /**
+   * Their numbers, as the engine wrote them in the schedule (7.4, D41): the
+   * period's shifts and minutes, and the shifts of each week of the layout
+   * (Sunday to Saturday). null when they are not in the schedule.
+   */
+  summary: {
+    shifts: number
+    minutes: number
+    weeks: { start: string; end: string; shifts: number }[]
+  } | null
 }
 
 /** An invitation not used yet (step 6.5): a manager, by email, for 7 days */

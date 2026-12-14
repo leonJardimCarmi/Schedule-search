@@ -243,7 +243,7 @@ describe('my shifts', () => {
     const mine = (
       await app.inject({ method: 'GET', url: '/api/my/shifts', headers: { cookie: yossi } })
     ).json<MyShifts>()
-    expect(mine).toEqual({ schedule: null, inProblem: false, shifts: [] })
+    expect(mine).toEqual({ schedule: null, inProblem: false, shifts: [], summary: null })
   })
 
   it('the shifts of the employee in the schedule in use, in order of time', async () => {
@@ -268,13 +268,50 @@ describe('my shifts', () => {
     expect(keys).toEqual([...keys].sort())
   })
 
-  it('follows the schedule the manager chose', async () => {
-    await useWeek(2)
+  /** What the engine wrote for employee 101 in a schedule of the week's result (D41) */
+  function engineNumbers(rank: number) {
+    const result = weekResult as unknown as {
+      layout: { weeks: { start: string; end: string }[] }
+      schedules: {
+        rank: number
+        employees: { employee: number; shifts: string[]; minutes: number }[]
+        weeks: { perEmployee: { employee: number; shifts: number }[] }[]
+      }[]
+    }
+    const schedule = result.schedules.find((s) => s.rank === rank)!
+    const engine = schedule.employees.find((e) => e.employee === 101)!
+    return {
+      shifts: engine.shifts.length,
+      minutes: engine.minutes,
+      weeks: result.layout.weeks.map((w, i) => ({
+        start: w.start,
+        end: w.end,
+        shifts: schedule.weeks[i].perEmployee.find((e) => e.employee === 101)?.shifts ?? 0,
+      })),
+    }
+  }
+
+  it("the employee's numbers, as the engine wrote them", async () => {
+    await useWeek()
     const yossi = await yossiActive()
     const mine = (
       await app.inject({ method: 'GET', url: '/api/my/shifts', headers: { cookie: yossi } })
     ).json<MyShifts>()
-    expect(mine.schedule?.rank).toBe(2)
+    expect(mine.summary).toEqual(engineNumbers(1))
+    expect(mine.summary?.shifts).toBe(mine.shifts.length)
+    expect(mine.summary?.minutes).toBeGreaterThan(0)
+  })
+
+  it('follows the schedule the manager chose, numbers too', async () => {
+    // In schedule 3, employee 101 has one shift, and two in schedule 1
+    await useWeek(3)
+    const yossi = await yossiActive()
+    const mine = (
+      await app.inject({ method: 'GET', url: '/api/my/shifts', headers: { cookie: yossi } })
+    ).json<MyShifts>()
+    expect(mine.schedule?.rank).toBe(3)
+    expect(mine.summary).toEqual(engineNumbers(3))
+    expect(mine.summary?.shifts).toBe(1)
   })
 
   it('an employee not in the problem: said so, with no shifts', async () => {
@@ -282,6 +319,6 @@ describe('my shifts', () => {
     const { code } = (await make('999', 999)).json<EmployeeCode>()
     const cookie = sessionCookie(await activate('999', code))
     const mine = (await app.inject({ method: 'GET', url: '/api/my/shifts', headers: { cookie } })).json<MyShifts>()
-    expect(mine).toMatchObject({ inProblem: false, shifts: [] })
+    expect(mine).toMatchObject({ inProblem: false, shifts: [], summary: null })
   })
 })

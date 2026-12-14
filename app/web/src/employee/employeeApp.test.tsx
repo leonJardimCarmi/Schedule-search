@@ -3,7 +3,7 @@
 import type { MyRound, MyShifts, Round, RoundShift, Submission } from '@schedule-search/shared'
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/fakeServer.ts'
 import { renderApp, TEST_ME } from '../test/render.tsx'
 
@@ -11,7 +11,7 @@ const asEmployee = {
   status: 'signedIn' as const,
   me: { ...TEST_ME, person: { ...TEST_ME.person, displayName: 'Yossi C' }, role: 'employee' as const },
 }
-const noShifts: MyShifts = { schedule: null, inProblem: false, shifts: [] }
+const noShifts: MyShifts = { schedule: null, inProblem: false, shifts: [], summary: null }
 
 /**
  * Two weeks (Sunday 3.1 to Tuesday 12.1), until Sunday 20.12. Sunday has two
@@ -55,25 +55,93 @@ const sentBodies = (server: ReturnType<typeof fakeServer>) =>
   server.requests.filter((r) => r.request === 'PUT /api/my/round').map((r) => r.body)
 
 describe('the employee app', () => {
+  /** Two weeks, Sunday 6.12 to Saturday 19.12: two shifts in the first, one in the second */
   const mine: MyShifts = {
-    schedule: { fileName: 'december', rank: 1, period: { start: '2026-12-06', end: '2026-12-12' } },
+    schedule: { fileName: 'december', rank: 1, period: { start: '2026-12-06', end: '2026-12-19' } },
     inProblem: true,
     shifts: [
       { shift: 'SUN-M', date: '2026-12-06', time: '08:00-16:00', role: 'cashier', preferred: true, double: false },
       { shift: 'TUE-N', date: '2026-12-08', time: '22:00-08:00', role: null, preferred: false, double: true },
+      { shift: 'MON2-M', date: '2026-12-14', time: '08:00-16:00', role: null, preferred: false, double: false },
     ],
+    summary: {
+      shifts: 3,
+      minutes: 1590,
+      weeks: [
+        { start: '2026-12-06', end: '2026-12-12', shifts: 2 },
+        { start: '2026-12-13', end: '2026-12-19', shifts: 1 },
+      ],
+    },
   }
+  const at = (now: string) => vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] })
+  afterEach(() => vi.useRealTimers())
 
-  it('shows their shifts, and nothing of the managers', async () => {
+  it('the next shift first, the numbers of the period, and the shifts week by week', async () => {
+    at('2026-12-07T10:00:00')
     open({ round: null, mine: null }, mine, '/build/run')
-    const list = await screen.findByRole('list', { name: 'המשמרות שלי' })
-    const items = within(list).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('ראשון 6.12')
-    expect(items[0]).toHaveTextContent('08:00-16:00')
-    expect(items[0]).toHaveTextContent('★ ביקשת אותה')
-    expect(items[1]).toHaveTextContent('כפולה')
+    const next = await screen.findByLabelText('המשמרת הבאה שלך')
+    expect(next).toHaveTextContent('שלישי 8.12')
+    expect(next).toHaveTextContent('22:00-08:00')
+    expect(next).toHaveTextContent('מחר')
+    expect(next).toHaveTextContent('כפולה')
+    // As the engine wrote them: 1590 minutes are 26:30 hours
+    expect(screen.getByLabelText('בתקופה')).toHaveTextContent('בתקופה: 3 משמרות · 26:30 שעות')
+    expect(screen.getByRole('heading', { name: '6.12–12.12 · 2 משמרות' })).toBeInTheDocument()
+    const first = within(screen.getByRole('list', { name: 'השבוע 6.12–12.12' })).getAllByRole('listitem')
+    expect(first).toHaveLength(2)
+    expect(first[0]).toHaveTextContent('ראשון 6.12')
+    expect(first[0]).toHaveTextContent('★ ביקשת אותה')
+    expect(first[1]).toHaveTextContent('שלישי 8.12')
+    expect(screen.getByRole('heading', { name: '13.12–19.12 · משמרת אחת' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /שעברו|שעבר/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'בניית סידור' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('מחובר')).toHaveTextContent('Yossi C')
+  })
+
+  it('a week that ended is folded, and shown on request; a shift today says so', async () => {
+    at('2026-12-14T07:00:00')
+    const { user } = open({ round: null, mine: null }, mine)
+    expect(await screen.findByLabelText('המשמרת הבאה שלך')).toHaveTextContent('היום')
+    expect(screen.queryByRole('heading', { name: /^6.12–12.12/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'הצג שבוע אחד שעבר' }))
+    expect(screen.getByRole('list', { name: 'השבוע 6.12–12.12' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'הסתר את השבועות שעברו' }))
+    expect(screen.queryByRole('heading', { name: /^6.12–12.12/ })).not.toBeInTheDocument()
+  })
+
+  it('a week is folded only after its last day', async () => {
+    at('2026-12-12T22:00:00')
+    open({ round: null, mine: null }, mine)
+    expect(await screen.findByRole('heading', { name: '6.12–12.12 · 2 משמרות' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /שעבר/ })).not.toBeInTheDocument()
+  })
+
+  it('after the last shift: said, and every week folded', async () => {
+    at('2026-12-21T10:00:00')
+    open({ round: null, mine: null }, mine)
+    expect(await screen.findByText('אין לך עוד משמרות בתקופה הזו.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'הצג 2 שבועות שעברו' })).toBeInTheDocument()
+  })
+
+  it('a period that starts inside a week: the week is said from its start, and a week with none says so', async () => {
+    at('2026-12-01T10:00:00')
+    const late = {
+      ...mine,
+      schedule: { ...mine.schedule!, period: { start: '2026-12-08', end: '2026-12-17' } },
+      shifts: [mine.shifts[1]],
+      summary: {
+        shifts: 1,
+        minutes: 600,
+        weeks: [
+          { ...mine.summary!.weeks[0], shifts: 1 },
+          { ...mine.summary!.weeks[1], shifts: 0 },
+        ],
+      },
+    }
+    open({ round: null, mine: null }, late)
+    expect(await screen.findByRole('heading', { name: '8.12–12.12 · משמרת אחת' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '13.12–17.12 · אין משמרות' })).toBeInTheDocument()
+    expect(screen.getByLabelText('המשמרת הבאה שלך')).not.toHaveTextContent(/היום|מחר/)
   })
 
   it('no schedule in use yet: said', async () => {
@@ -82,8 +150,9 @@ describe('the employee app', () => {
   })
 
   it('not in the schedule: said, with what to check', async () => {
-    open({ round: null, mine: null }, { ...mine, inProblem: false, shifts: [] })
+    open({ round: null, mine: null }, { ...mine, inProblem: false, shifts: [], summary: null })
     expect(await screen.findByText(/אינך מופיע\/ה בסידור הזה/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('בתקופה')).not.toBeInTheDocument()
   })
 })
 

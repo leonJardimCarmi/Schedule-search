@@ -11,7 +11,7 @@ interface InUse {
 }
 
 export function myShifts(inUse: InUse | null, employeeId: number): MyShifts {
-  if (!inUse) return { schedule: null, inProblem: false, shifts: [] }
+  if (!inUse) return { schedule: null, inProblem: false, shifts: [], summary: null }
   const { result } = inUse
   const ranked = result.schedules.find((s) => s.rank === (inUse.chosenRank ?? 1)) ?? result.schedules[0]
   const schedule = result.manual ?? ranked
@@ -22,7 +22,7 @@ export function myShifts(inUse: InUse | null, employeeId: number): MyShifts {
     rank: result.manual ? null : (ranked?.rank ?? null),
     period,
   }
-  if (!schedule || !problem) return { schedule: summary, inProblem: false, shifts: [] }
+  if (!schedule || !problem) return { schedule: summary, inProblem: false, shifts: [], summary: null }
 
   const shiftsById = new Map(problem.shifts.map((shift) => [shift.id, shift]))
   const shifts = schedule.shifts.flatMap((shift) => {
@@ -41,5 +41,25 @@ export function myShifts(inUse: InUse | null, employeeId: number): MyShifts {
     ]
   })
   shifts.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  return { schedule: summary, inProblem: problem.employees.some((e) => e.id === employeeId), shifts }
+
+  // The engine's own numbers (D41): its summary of the employee, and each week of the layout
+  const engine = schedule.employees.find((e) => e.employee === employeeId)
+  const weeks = result.layout?.weeks ?? []
+  const numbers = engine
+    ? {
+        shifts: engine.shifts.length,
+        minutes: engine.minutes,
+        weeks: weeks.map((week, i) => ({
+          start: week.start,
+          end: week.end,
+          shifts: schedule.weeks[i]?.perEmployee.find((e) => e.employee === employeeId)?.shifts ?? 0,
+        })),
+      }
+    : null
+  return {
+    schedule: summary,
+    inProblem: problem.employees.some((e) => e.id === employeeId),
+    shifts,
+    summary: numbers,
+  }
 }
