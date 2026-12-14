@@ -183,3 +183,12 @@ The generated file is committed, so the site runs without a generation step;
   test says what each request answers and sends the progress events itself
 - **shared:** every example in `contract/examples/` has the `formatVersion`
   the app supports, so a new version of the contract fails here first
+- **end to end (`e2e/`, Playwright):** real browsers the size of a phone,
+  Chrome (360 wide, an Android) and Safari's engine (390, an iPhone),
+  against the built site and the server on port 3100, with a database of
+  their own made afresh for every run. The round from opening to putting it
+  into the problem, an employee's first sign-in and shifts (and, in Chrome,
+  with no connection), and every page of the manager within the screen.
+  Once, and after Playwright is updated: `npm run e2e:install`. Then
+  `npm run e2e`; when one fails, a report opens with a screenshot and a
+  trace. CI runs them on every push, and keeps the report when one fails

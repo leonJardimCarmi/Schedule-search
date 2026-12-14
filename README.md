@@ -4,9 +4,9 @@ A C++ engine that builds the **best possible work schedule** for a business: who
 
 The rules are not hard-coded. Each business describes its week in a JSON file: the shifts, how many people each shift needs, who is available when, and which rules apply (rest between shifts, consecutive days, double shifts…). The engine searches the space of possible schedules with **depth-first search (DFS) and backtracking**, and **Branch & Bound** to find the best one.
 
-Around the engine there is a **web app** for the manager ([`app/`](app/README.md)): build the problem in tabs, run the search and watch it improve live, compare the best schedules, and edit one by drag and drop while the engine checks every change. The app talks to the engine only through a JSON [contract](contract/CONTRACT.md), so the engine stays a plain command-line program.
+Around the engine there is a **web app** ([`app/`](app/README.md)). The manager builds the problem in tabs, runs the search and watches it improve live, compares the best schedules, and edits one by drag and drop while the engine checks every change. Employees use it on their phones: they send their availability for each shift, and see their own shifts. The app talks to the engine only through a JSON [contract](contract/CONTRACT.md), so the engine stays a plain command-line program.
 
-> **Status:** the engine is complete (stages 0–8 of the [plan](PLAN.md)). The web app works end to end: building a problem, searching, choosing a schedule, and editing it by hand (app stages 0–5). **Now:** accounts and roles (app stage 6). See [where we are](#where-we-are).
+> **Status:** the engine is complete (stages 0–8 of the [plan](PLAN.md)). The web app works end to end, for the manager and for the employees on their phones (app stages 0–7). **Next:** the design (app stage 9); stage 8, a desktop app and screenshot tests, is put off. See [where we are](#where-we-are).
 
 ---
 
@@ -345,16 +345,18 @@ What it does today:
 - **Search** and watch the best score improve live; stop it at any time and keep the best schedule so far.
 - **Compare** the best schedules: the weekly table, the score per rule, what differs from the best, and the shifts nobody can work and why. Choose the one in use.
 - **Edit by hand** with drag and drop (or the keyboard). After every change the engine checks the schedule in milliseconds, marks what breaks a rule (nothing is blocked), and answers "why can't she work this shift?".
-- **Accounts** *(in progress)*: a business with an owner, managers and employees, each with their own sign-in.
+- **Accounts**: a business with an owner, managers and employees, each with their own sign-in. Only the owner adds managers (by a one-time link); a manager adds employees, who choose their own password on their first sign-in with a code. "Forgot my password" by email. Every route has its permission in one table, which a test checks.
+- **Availability from the phones**: the manager opens a round for the problem's period, and each employee marks, in a table for each week, the shifts they can work (✓) or would like (★), hours they can work besides them, and days a double is fine. The manager sees who sent what and puts it into the problem.
+- **For employees, on the phone**: their next shift, their shifts week by week, and their hours, as the engine counted them. It is a PWA: it can be added to the home screen, and with no connection it shows the shifts the phone saw last. The manager's side works on a phone too.
 
-To run it, with the engine built (Release) and [Node.js](https://nodejs.org) 24.15 or newer:
+To run it, with the engine built (Release) and [Node.js](https://nodejs.org) 24.15 or newer (the server listens on this computer only, until it goes on the internet with HTTPS):
 ```powershell
 cd app
 npm install
 npm start        # http://127.0.0.1:3000
 ```
 
-Every screen that shows a result is tested against the engine's own console output for the same file, and the server is tested both against a fake engine and against the real one.
+Every screen that shows a result is tested against the engine's own console output for the same file, and the server is tested both against a fake engine and against the real one. End-to-end tests run the whole app in real browsers the size of a phone: Chrome and Safari's engine.
 
 ## Tech stack
 
@@ -366,9 +368,10 @@ Every screen that shows a result is tested against the engine's own console outp
 **App**
 - **TypeScript**, npm workspaces (`web`, `server`, `shared`)
 - **Web:** React, Vite, [Mantine](https://mantine.dev), React Router, dnd-kit
-- **Server:** Node, Fastify, SQLite (`node:sqlite`)
+- **Server:** Node, Fastify, SQLite (`node:sqlite`), scrypt for passwords, nodemailer for email
 - **Contract:** JSON Schema; the TypeScript types are generated from it, and every file is checked against it with Ajv
-- **Tests:** Vitest and Testing Library
+- **Phone:** a PWA (a web manifest and a service worker written by hand)
+- **Tests:** Vitest and Testing Library; Playwright in Chrome and WebKit, the size of a phone
 
 ## Project structure
 
@@ -387,6 +390,7 @@ app/                the web app (see app/README.md)
   web/              the site: React, Vite, Mantine
   server/           the API, the database, and running the engine
   shared/           types generated from the contract
+  e2e/              tests in real browsers, the size of a phone (Playwright)
 PLAN.md             the engine's roadmap and status of each stage (Hebrew)
 DECISIONS.md        design decisions and the reasoning behind them (Hebrew)
 ```
@@ -407,7 +411,7 @@ DECISIONS.md        design decisions and the reasoning behind them (Hebrew)
 | 7 | Manual edits: `--save` a schedule, `--check` a hand-made one against every rule (marked, not blocked), and `--compare` it with the engine's | ✅ |
 | 8 | The contract for apps: the whole result as JSON (`--json`), also for `--check`, `--compare` and `--explain`; JSON Schemas for the result and the inputs; progress lines and stopping a search | ✅ |
 
-### The app: 📍 stage 6
+### The app: 📍 stage 9, the design
 
 | Stage | | Status |
 |---|---|---|
@@ -417,13 +421,13 @@ DECISIONS.md        design decisions and the reasoning behind them (Hebrew)
 | 3 | The server: runs the engine, live progress (SSE), stopping a search, one program at one address (`npm start`) | ✅ |
 | 4 | Building a problem: period, employees, shifts from a regular week, availability, rules and weights, a check before the search | ✅ |
 | 5 | Editing by hand: drag and drop, the engine checks after every change, "why not?", a hand-made schedule in use | ✅ |
-| 6 | **Users:** a database, accounts with roles (owner, manager, employee), signing in, the work saved to the account instead of the browser | 🔶 database, accounts and sign-in done; moving the saved work to the account in progress |
-| 7 | The phone app for employees: my shifts and my statistics, then submitting availability | ⬜ |
-| 8 | Screenshot tests in a real browser, and a desktop app (only if needed) | ⬜ |
-| 9 | Design: the finished app designed in Figma, applied through one theme file | ⬜ |
+| 6 | Users: a database, accounts with roles (owner, manager, employee), signing in, the work saved to the account instead of the browser, a security check of every route, forgot my password | ✅ (still to come: going on the internet with HTTPS, and one person in several businesses) |
+| 7 | The phone, for employees: availability by shift in rounds the manager opens, my shifts by week, a PWA that works with no connection, the manager on a narrow screen, tests in real phone-size browsers | ✅ |
+| 8 | Screenshot tests in a real browser, and a desktop app (only if needed) | ⏸ put off: the PWA installs on a computer as well, and screenshot tests are best added with the design |
+| 9 | **Design:** the finished app designed, applied through one theme file | 📍 next |
 
 ## Continuous integration
 
 Every push is built and tested by GitHub Actions; the results are in the repository's **Actions** tab.
 - **Engine** (`.github/workflows/build.yml`), on Windows, Linux and macOS: a Release build with CMake, all unit tests with `ctest`, the golden output (`tools/golden.sh`), the JSON results against the contract (on Linux), and one run of the program on the example week.
-- **App** (`.github/workflows/app.yml`): the generated types against the contract, lint, type checks, all the tests (it builds the engine first, so the server's tests run against the real one), and the site's build.
+- **App** (`.github/workflows/app.yml`): the generated types against the contract, lint, type checks, all the tests (it builds the engine first, so the server's tests run against the real one), the site's build, and the end-to-end tests in Chrome and WebKit the size of a phone (their report is kept when one fails).

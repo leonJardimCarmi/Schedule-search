@@ -81,3 +81,22 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Real browsers the size of a phone (7.7): Chrome, and Safari's engine,
+      # which every browser on an iPhone runs on. --with-deps: the system
+      # libraries they need on Linux
+      - name: Browsers for the end-to-end tests
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: End-to-end tests
+        run: npm run e2e
+
+      # When they fail: the report, with a screenshot and a trace of each
+      # failure, under "Artifacts" on the run's page
+      - name: The end-to-end report
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report
+          path: app/playwright-report/
+          retention-days: 14
