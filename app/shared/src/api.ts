@@ -2,6 +2,7 @@
 // These are the app's own messages, not the engine's contract, so they are
 // written here by hand; the result itself is the contract's type.
 import type { SchemaError } from './ajv.ts'
+import type { Availability } from './generated/problem.ts'
 import type { ProgressEvent } from './progress.ts'
 import type { ScheduleSearchScheduleForCheck } from './generated/schedule.ts'
 import type { ResultProblem } from './validate.ts'
@@ -101,6 +102,52 @@ export interface Me {
 
 /** Why a new password was refused (weakPassword) */
 export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
+
+/** One line of availability, as the problem file has it (D5): the same lines an employee sends (A25) */
+export type AvailabilityLine = Availability
+
+/** A round of sending availability (A25, step 7.1) */
+export interface Round {
+  id: number
+  period: { start: string; end: string }
+  /** The last day to send, included (YYYY-MM-DD) */
+  deadline: string
+  /** Open: employees may send. Closed by the manager, or past the deadline. */
+  open: boolean
+}
+
+/** What one employee sent */
+export interface Submission {
+  employeeId: number
+  lines: AvailabilityLine[]
+  note: string | null
+  submittedAt: string
+}
+
+/** POST /api/rounds (owner and managers): a new round */
+export interface OpenRoundRequest {
+  period: { start: string; end: string }
+  deadline: string
+}
+
+/** GET /api/rounds/current (owner and managers): the round, and everything sent */
+export interface RoundWithSubmissions {
+  round: Round
+  submissions: Submission[]
+}
+
+/** GET /api/my/round (an employee): the business's round, and what they sent */
+export interface MyRound {
+  /** The open round, or the last one; null when there has been none */
+  round: Round | null
+  mine: Submission | null
+}
+
+/** PUT /api/my/round (an employee): their availability for the round */
+export interface SendAvailabilityRequest {
+  lines: AvailabilityLine[]
+  note?: string
+}
 
 /** POST /api/auth/forgot (open): a link to choose a new password, by email (6.8) */
 export interface ForgotRequest {
@@ -281,6 +328,9 @@ export type ApiErrorCode =
   | 'wrongSignIn' // 401: the email or the password is wrong (never says which)
   | 'notAllowed' // 403: signed in, but this role may not do it
   | 'badOrigin' // 403: a request that changes something, sent from another site
+  | 'noRound' // 404: no round of sending availability (or none open)
+  | 'roundOpen' // 409: a round is open already; close it first
+  | 'roundClosed' // 409: the round is closed, or its last day has passed
   | 'noReset' // 404: no such link to choose a password: used, ended, or replaced by a newer one
   | 'noInvite' // 404: no such invitation: used already, ended, or cancelled
   | 'notMember' // 404: no such person in this business

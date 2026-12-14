@@ -31,6 +31,9 @@ const ACCESS: Record<string, Who[] | 'open'> = {
 
   'GET /api/me': signedIn,
   'GET /api/my/shifts': signedIn,
+  'GET /api/my/round': signedIn,
+  // Signed in, and then the handler asks: an employee of the problem only (403 for others)
+  'PUT /api/my/round': ['employee'],
 
   'GET /api/documents/:kind': managers,
   'PUT /api/documents/:kind': managers,
@@ -43,6 +46,9 @@ const ACCESS: Record<string, Who[] | 'open'> = {
   'POST /api/check': managers,
   'POST /api/explain': managers,
   'GET /api/team': managers,
+  'POST /api/rounds': managers,
+  'GET /api/rounds/current': managers,
+  'POST /api/rounds/current/close': managers,
   'DELETE /api/team/members/:personId': managers,
   'POST /api/team/employees': managers,
   'POST /api/team/employees/:personId/reset': managers,

@@ -9,6 +9,7 @@ import { resetRoutes } from './auth/resetRoutes.ts'
 import { authRoutes } from './auth/routes.ts'
 import { openDatabase } from './db/database.ts'
 import { logMailer, type Mailer } from './mail/mailer.ts'
+import { roundRoutes } from './rounds/routes.ts'
 import { securityHeaders } from './security.ts'
 import { documentRoutes } from './documents/routes.ts'
 import { employeeRoutes } from './team/employeeRoutes.ts'
@@ -89,6 +90,7 @@ export function buildApp({
   documentRoutes(app, database)
   teamRoutes(app, database, { cookies, scryptCost })
   employeeRoutes(app, database, { cookies, scryptCost })
+  roundRoutes(app, database)
 
   // Every error is an ApiError (shared/src/api.ts), also those Fastify finds
   // itself: a body that is not JSON, or does not match a route's schema.

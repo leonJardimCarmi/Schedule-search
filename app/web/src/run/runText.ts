@@ -49,6 +49,12 @@ export function apiErrorText(error: ApiRequestError): string {
       return 'השרת לא שמר את השינוי, כי הוא לא תקין.'
     case 'noDocument':
       return 'עוד לא נשמר כלום.'
+    case 'noRound':
+      return 'אין סבב פתוח של הגשת זמינות.'
+    case 'roundOpen':
+      return 'כבר יש סבב פתוח. צריך לסגור אותו קודם.'
+    case 'roundClosed':
+      return 'ההגשה נסגרה: המנהל סגר אותה, או שעבר התאריך האחרון.'
     case 'noReset':
       return 'הקישור לא תקף: כבר השתמשו בו, עברה שעה, או שנשלח קישור חדש יותר.'
     case 'noInvite':

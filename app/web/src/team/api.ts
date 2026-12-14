@@ -6,7 +6,6 @@ import type {
   InviteCreated,
   InviteInfo,
   Me,
-  MyShifts,
   Team,
 } from '@schedule-search/shared'
 import { request } from '../api/request.ts'
@@ -20,8 +19,6 @@ export const teamApi = {
   createEmployee: (body: CreateEmployeeRequest) => request<EmployeeCode>('POST', '/api/team/employees', body),
   /** A new code for an employee who forgot their password */
   resetEmployee: (personId: number) => request<EmployeeCode>('POST', `/api/team/employees/${personId}/reset`),
-  /** The signed-in employee's shifts in the schedule in use */
-  myShifts: () => request<MyShifts>('GET', '/api/my/shifts'),
   /** The token is part of the address, so it is made safe for one */
   inviteInfo: (token: string) => request<InviteInfo>('GET', `/api/invites/${encodeURIComponent(token)}`),
   accept: (token: string, body: AcceptInviteRequest) =>

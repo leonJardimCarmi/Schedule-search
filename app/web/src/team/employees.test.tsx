@@ -1,6 +1,7 @@
 // Employees in the site (step 6.6): their accounts in the team page, signing
-// in as one, the first sign-in with the code, and the employee's own app.
-import type { MyShifts, Team, TeamMember } from '@schedule-search/shared'
+// in as one, and the first sign-in with the code. The employee's own app is
+// in employee/employeeApp.test.tsx.
+import type { Team, TeamMember } from '@schedule-search/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -221,41 +222,5 @@ describe('signing in as an employee', () => {
     await waitFor(() =>
       expect(screen.getByLabelText(/סיסמה חדשה/)).toHaveAccessibleDescription(/לא יכולה להיות שם המשתמש/),
     )
-  })
-})
-
-describe('the employee app', () => {
-  const mine: MyShifts = {
-    schedule: { fileName: 'december', rank: 1, period: { start: '2026-12-06', end: '2026-12-12' } },
-    inProblem: true,
-    shifts: [
-      { shift: 'SUN-M', date: '2026-12-06', time: '08:00-16:00', role: 'cashier', preferred: true, double: false },
-      { shift: 'TUE-N', date: '2026-12-08', time: '22:00-08:00', role: null, preferred: false, double: true },
-    ],
-  }
-
-  it('shows their shifts, and nothing of the managers', async () => {
-    fakeServer().answer('GET /api/my/shifts', { status: 200, body: mine })
-    renderApp('/build/run', { auth: asEmployee })
-    const list = await screen.findByRole('list', { name: 'המשמרות שלי' })
-    const items = within(list).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('ראשון 6.12')
-    expect(items[0]).toHaveTextContent('08:00-16:00')
-    expect(items[0]).toHaveTextContent('★ ביקשת אותה')
-    expect(items[1]).toHaveTextContent('כפולה')
-    expect(screen.queryByRole('link', { name: 'בניית סידור' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('מחובר')).toHaveTextContent('Yossi C')
-  })
-
-  it('no schedule in use yet: said', async () => {
-    fakeServer().answer('GET /api/my/shifts', { status: 200, body: { schedule: null, inProblem: false, shifts: [] } })
-    renderApp('/', { auth: asEmployee })
-    expect(await screen.findByText(/עוד אין סידור שבשימוש/)).toBeInTheDocument()
-  })
-
-  it('not in the schedule: said, with what to check', async () => {
-    fakeServer().answer('GET /api/my/shifts', { status: 200, body: { ...mine, inProblem: false, shifts: [] } })
-    renderApp('/', { auth: asEmployee })
-    expect(await screen.findByText(/אינך מופיע\/ה בסידור הזה/)).toBeInTheDocument()
   })
 })
