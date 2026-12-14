@@ -102,6 +102,22 @@ export interface Me {
 /** Why a new password was refused (weakPassword) */
 export type PasswordProblem = 'tooShort' | 'tooLong' | 'common' | 'likeEmail'
 
+/** POST /api/auth/forgot (open): a link to choose a new password, by email (6.8) */
+export interface ForgotRequest {
+  email: string
+}
+
+/** GET /api/auth/reset/:token (open): whose link it is */
+export interface ResetInfo {
+  email: string
+}
+
+/** POST /api/auth/reset (open): the link's token and the new password */
+export interface ResetRequest {
+  token: string
+  password: string
+}
+
 /** A person in the business (GET /api/team) */
 export interface TeamMember {
   personId: number
@@ -265,6 +281,7 @@ export type ApiErrorCode =
   | 'wrongSignIn' // 401: the email or the password is wrong (never says which)
   | 'notAllowed' // 403: signed in, but this role may not do it
   | 'badOrigin' // 403: a request that changes something, sent from another site
+  | 'noReset' // 404: no such link to choose a password: used, ended, or replaced by a newer one
   | 'noInvite' // 404: no such invitation: used already, ended, or cancelled
   | 'notMember' // 404: no such person in this business
   | 'notFound' // 404: no such address

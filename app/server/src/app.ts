@@ -5,8 +5,10 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import type { DatabaseSync } from 'node:sqlite'
 import { authGuard } from './auth/guard.ts'
 import type { ScryptCost } from './auth/password.ts'
+import { resetRoutes } from './auth/resetRoutes.ts'
 import { authRoutes } from './auth/routes.ts'
 import { openDatabase } from './db/database.ts'
+import { logMailer, type Mailer } from './mail/mailer.ts'
 import { securityHeaders } from './security.ts'
 import { documentRoutes } from './documents/routes.ts'
 import { employeeRoutes } from './team/employeeRoutes.ts'
@@ -39,6 +41,10 @@ export interface AppOptions {
   secureCookies?: boolean
   /** How much work a password hash takes; only the tests make it smaller */
   scryptCost?: ScryptCost
+  /** Sends email (6.8). Without one, emails are written in the server's log. */
+  mailer?: Mailer
+  /** The site's address, for links in emails; never the request's Host (6.8) */
+  appUrl?: string
 }
 
 export function buildApp({
@@ -49,6 +55,8 @@ export function buildApp({
   db,
   secureCookies = false,
   scryptCost,
+  mailer,
+  appUrl = 'http://127.0.0.1:3000',
 }: AppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger,
@@ -77,6 +85,7 @@ export function buildApp({
   const cookies = { secure: secureCookies }
   authGuard(app, database, cookies)
   authRoutes(app, database, { cookies, scryptCost })
+  resetRoutes(app, database, { mailer: mailer ?? logMailer((message) => app.log.info(message)), appUrl, scryptCost })
   documentRoutes(app, database)
   teamRoutes(app, database, { cookies, scryptCost })
   employeeRoutes(app, database, { cookies, scryptCost })

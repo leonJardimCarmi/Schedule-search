@@ -149,12 +149,17 @@ export function LoginPage() {
           כניסה
         </Button>
         {who === 'manager' ? (
-          <Text size="sm">
-            עסק חדש?{' '}
-            <Anchor component={Link} to="/signup" state={location.state}>
-              פתיחת חשבון
+          <>
+            <Anchor component={Link} to="/forgot" size="sm">
+              שכחתי סיסמה
             </Anchor>
-          </Text>
+            <Text size="sm">
+              עסק חדש?{' '}
+              <Anchor component={Link} to="/signup" state={location.state}>
+                פתיחת חשבון
+              </Anchor>
+            </Text>
+          </>
         ) : (
           <Text size="sm">
             פעם ראשונה, או שקיבלת קוד חדש מהמנהל?{' '}

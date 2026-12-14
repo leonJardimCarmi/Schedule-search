@@ -76,6 +76,24 @@ Passwords are kept only as scrypt hashes, and a sign-in lasts 30 days from the
 last time it was used. Once the server is behind HTTPS, set `COOKIE_SECURE=1`
 so the sign-in cookie never travels unencrypted.
 
+Owners and managers who forget their password get a link by email (valid
+for one hour). Without an email server set up, the server writes the email,
+with its link, in its log, so it can be tried on one computer. To send real
+email, set an SMTP server before starting the server. For Gmail, make an app
+password (Google account, Security, 2-Step Verification, App passwords) and:
+
+```powershell
+$env:SMTP_HOST = "smtp.gmail.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USER = "you@gmail.com"
+$env:SMTP_PASS = "the app password"
+npm start
+```
+
+The links in emails go to `APP_URL` if it is set, to the dev server
+(`http://localhost:5173`) with `npm run dev:server`, and otherwise to the
+server itself; never to the address a request claims (Host header injection).
+
 In development the site sends every `/api/...` request to the server (Vite's
 proxy), so both look like one address to the browser. The server runs its
 TypeScript directly (Node strips the types), with no build step, and listens

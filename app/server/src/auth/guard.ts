@@ -25,8 +25,11 @@ const OPEN = new Set([
   // An employee's sign-in, and their first one with the code (6.6)
   '/api/auth/employee-login',
   '/api/auth/activate',
+  // "Forgot my password" (6.8)
+  '/api/auth/forgot',
+  '/api/auth/reset',
 ])
-const OPEN_PREFIXES = ['/api/invites/']
+const OPEN_PREFIXES = ['/api/invites/', '/api/auth/reset/']
 const isOpen = (path: string) => OPEN.has(path) || OPEN_PREFIXES.some((prefix) => path.startsWith(prefix))
 /** Requests that only read, and so cannot be used to change something from another site */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])

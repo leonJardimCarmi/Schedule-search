@@ -23,6 +23,9 @@ const ACCESS: Record<string, Who[] | 'open'> = {
   'POST /api/auth/logout': 'open',
   'POST /api/auth/employee-login': 'open',
   'POST /api/auth/activate': 'open',
+  'POST /api/auth/forgot': 'open',
+  'GET /api/auth/reset/:token': 'open',
+  'POST /api/auth/reset': 'open',
   'GET /api/invites/:token': 'open',
   'POST /api/invites/:token/accept': 'open',
 

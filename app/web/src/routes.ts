@@ -8,6 +8,8 @@ import { LoginPage } from './auth/LoginPage.tsx'
 import { RequireSignIn } from './auth/RequireSignIn.tsx'
 import { SignUpPage } from './auth/SignUpPage.tsx'
 import { ActivatePage } from './auth/ActivatePage.tsx'
+import { ForgotPage } from './auth/ForgotPage.tsx'
+import { ResetPage } from './auth/ResetPage.tsx'
 import { BusinessData } from './documents/BusinessData.tsx'
 import { JoinPage } from './team/JoinPage.tsx'
 import { TeamPage } from './team/TeamPage.tsx'
@@ -28,6 +30,8 @@ import { SchedulesPage } from './pages/SchedulesPage.tsx'
 export const routes: RouteObject[] = [
   // An invitation's page (6.5): open to anyone with the link, signed in or not
   { path: 'join/:token', Component: JoinPage },
+  // The link from a "forgot my password" email (6.8): open, signed in or not
+  { path: 'reset/:token', Component: ResetPage },
   // Signing in and up: the only pages without a session (A22)
   {
     Component: AuthLayout,
@@ -36,6 +40,7 @@ export const routes: RouteObject[] = [
       { path: 'signup', Component: SignUpPage },
       // An employee's first sign-in, with the code from the manager (6.6)
       { path: 'activate', Component: ActivatePage },
+      { path: 'forgot', Component: ForgotPage },
     ],
   },
   {

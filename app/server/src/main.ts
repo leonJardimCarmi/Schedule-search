@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { buildApp } from './app.ts'
 import { databasePath, openDatabase } from './db/database.ts'
 import { findEngine, isDebugBuild } from './engine/findEngine.ts'
+import { smtpMailerFromEnv } from './mail/mailer.ts'
 import { repoRoot } from './paths.ts'
 
 const port = Number(process.env.PORT ?? 3000)
@@ -25,9 +26,26 @@ try {
 }
 
 // COOKIE_SECURE=1 once the server is behind HTTPS: the cookie then never travels unencrypted.
-const app = buildApp({ logger: true, engine, webRoot, db, secureCookies: process.env.COOKIE_SECURE === '1' })
+// The site's address, for links in emails (6.8): APP_URL, or the dev server
+// next to this one (npm run dev:server passes --dev), or this server
+const appUrl =
+  process.env.APP_URL ?? (process.argv.includes('--dev') ? 'http://localhost:5173' : `http://127.0.0.1:${port}`)
+// SMTP_HOST and the rest set: real email (Gmail, say); otherwise in the log
+const mailer = smtpMailerFromEnv() ?? undefined
+
+const app = buildApp({
+  logger: true,
+  engine,
+  webRoot,
+  db,
+  secureCookies: process.env.COOKIE_SECURE === '1',
+  mailer,
+  appUrl,
+})
 app.addHook('onClose', async () => db.close())
 app.log.info(`database: ${dbPath}`)
+const mail = mailer ? `sent by ${process.env.SMTP_HOST}` : 'written in this log (SMTP_HOST is not set)'
+app.log.info(`links in emails go to ${appUrl}; email is ${mail}`)
 
 // Without an engine the server still starts: opening a saved result works
 // without one. Searching will not, and the log says why.
