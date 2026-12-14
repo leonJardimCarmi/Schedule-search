@@ -12,7 +12,7 @@ import {
   TextInput,
   UnstyledButton,
 } from '@mantine/core'
-import type { DayAnswer, MyRound, RoundShift, ShiftAnswer, Submission } from '@schedule-search/shared'
+import type { DayAnswer, MyRound, Round, RoundShift, ShiftAnswer, Submission } from '@schedule-search/shared'
 import { useEffect, useMemo, useState } from 'react'
 import { ApiRequestError } from '../api/request.ts'
 import { dayName, formatDayMonth } from '../result/format.ts'
@@ -228,10 +228,11 @@ interface WeekTableProps {
   shifts: RoundShift[]
   answers: ShiftAnswer[]
   days: DayAnswer[]
-  editing: string | null
-  onAnswer: (shift: string, type: ReturnType<typeof nextAnswer>) => void
-  onDouble: (date: string, double: boolean) => void
-  onEdit: (date: string) => void
+  /** Without these the table is to read only: the manager's look at what was sent (7.3) */
+  editing?: string | null
+  onAnswer?: (shift: string, type: ReturnType<typeof nextAnswer>) => void
+  onDouble?: (date: string, double: boolean) => void
+  onEdit?: (date: string) => void
 }
 
 const cellColor = {
@@ -297,6 +298,20 @@ function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, 
                 )
               }
               const answer = answerOf(answers, shift.id)
+              const name = `${dayTitle(date)}, ${shiftName(shift)} ${shift.time}: ${answer ? answerNames[answer] : 'לא סומן'}`
+              if (!onAnswer) {
+                return (
+                  <Table.Td
+                    key={date}
+                    ta="center"
+                    fz="lg"
+                    aria-label={name}
+                    style={{ background: answer && cellColor[answer] }}
+                  >
+                    {answer ? answerMarks[answer] : ''}
+                  </Table.Td>
+                )
+              }
               return (
                 <Table.Td key={date} p={0} style={{ background: answer && cellColor[answer] }}>
                   <UnstyledButton
@@ -304,9 +319,7 @@ function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, 
                     mih={44}
                     ta="center"
                     fz="lg"
-                    aria-label={`${dayTitle(date)}, ${shiftName(shift)} ${shift.time}: ${
-                      answer ? answerNames[answer] : 'לא סומן'
-                    }`}
+                    aria-label={name}
                     onClick={() => onAnswer(shift.id, nextAnswer(answer))}
                   >
                     {answer ? answerMarks[answer] : ''}
@@ -327,7 +340,12 @@ function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, 
           </Table.Th>
           {dates.map((date) => (
             <Table.Td key={date} ta="center">
-              {shiftsOn(date) > 1 && (
+              {shiftsOn(date) > 1 && !onDouble && dayOf(days, date).double && (
+                <Text size="sm" aria-label={`מוכן לכפולה, ${dayTitle(date)}`}>
+                  ✓
+                </Text>
+              )}
+              {shiftsOn(date) > 1 && onDouble && (
                 <Checkbox
                   aria-label={`מוכן לכפולה, ${dayTitle(date)}`}
                   checked={dayOf(days, date).double === true}
@@ -344,6 +362,18 @@ function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, 
           </Table.Th>
           {dates.map((date) => {
             const count = dayOf(days, date).hours?.length ?? 0
+            if (!onEdit) {
+              return (
+                <Table.Td
+                  key={date}
+                  ta="center"
+                  fz="sm"
+                  aria-label={`שעות, ${dayTitle(date)}${count ? `: ${count}` : ''}`}
+                >
+                  {count ? `◐ ${count}` : ''}
+                </Table.Td>
+              )
+            }
             return (
               <Table.Td key={date} p={0}>
                 <UnstyledButton
@@ -363,6 +393,41 @@ function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, 
         </Table.Tr>
       </Table.Tbody>
     </Table>
+  )
+}
+
+/**
+ * What one employee sent, to read (the manager, 7.3): the same tables they
+ * filled, week by week, and below them the hours of each day and the note.
+ */
+export function SubmissionView({ round, submission }: { round: Round; submission: Submission }) {
+  const weeks = useMemo(() => weeksOf(round.period), [round.period])
+  const [week, setWeek] = useState(0)
+  const dates = weeks[week] ?? []
+  const withHours = submission.days.filter((day) => day.hours?.length)
+  return (
+    <Stack gap="xs">
+      {weeks.length > 1 && (
+        <SegmentedControl
+          aria-label="שבוע"
+          value={String(week)}
+          onChange={(value) => setWeek(Number(value))}
+          data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
+          size="xs"
+        />
+      )}
+      <WeekTable dates={dates} shifts={round.shifts} answers={submission.answers} days={submission.days} />
+      {withHours.length > 0 && (
+        <Text size="sm">
+          <b>שעות:</b> {withHours.map((day) => `${dayTitle(day.date)} ${(day.hours ?? []).join(', ')}`).join(' · ')}
+        </Text>
+      )}
+      {submission.note && (
+        <Text size="sm">
+          <b>הערה:</b> <bdi>{submission.note}</bdi>
+        </Text>
+      )}
+    </Stack>
   )
 }
 

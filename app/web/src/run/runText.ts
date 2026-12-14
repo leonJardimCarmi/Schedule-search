@@ -50,9 +50,9 @@ export function apiErrorText(error: ApiRequestError): string {
     case 'noDocument':
       return 'עוד לא נשמר כלום.'
     case 'noRound':
-      return 'אין סבב פתוח של הגשת זמינות.'
+      return 'אין הגשה פתוחה של זמינות.'
     case 'roundOpen':
-      return 'כבר יש סבב פתוח. צריך לסגור אותו קודם.'
+      return 'כבר יש הגשה פתוחה. צריך לסגור אותה קודם.'
     case 'roundClosed':
       return 'ההגשה נסגרה: המנהל סגר אותה, או שעבר התאריך האחרון.'
     case 'noReset':

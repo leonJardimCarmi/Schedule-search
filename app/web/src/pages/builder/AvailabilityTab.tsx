@@ -12,6 +12,7 @@ import {
   type AvailabilityType,
 } from '../../problem/availability.ts'
 import { useDraft } from '../../problem/draftContext.ts'
+import { RoundPanel } from '../../rounds/RoundPanel.tsx'
 import { datesOf } from '../../problem/template.ts'
 import { dayName, formatDayMonth } from '../../result/format.ts'
 import { cellColors, cellMarks, cellNames, typeNames } from './availabilityText.ts'
@@ -57,6 +58,7 @@ export function AvailabilityTab() {
 
   return (
     <Stack>
+      <RoundPanel />
       <Card withBorder>
         <Stack>
           <Group justify="space-between">
