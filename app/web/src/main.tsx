@@ -4,6 +4,7 @@ import { DirectionProvider, MantineProvider } from '@mantine/core'
 import '@mantine/core/styles.css'
 import { theme } from './theme.ts'
 import App from './App.tsx'
+import { registerServiceWorker } from './pwa/registerServiceWorker.ts'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,3 +16,5 @@ createRoot(document.getElementById('root')!).render(
     </DirectionProvider>
   </StrictMode>,
 )
+
+registerServiceWorker()

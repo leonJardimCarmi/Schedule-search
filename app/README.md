@@ -35,6 +35,22 @@ npm start        # builds the site, starts the server: http://127.0.0.1:3000
 One program at one address: the server serves the built site (`web/dist`) and
 the API, and runs the engine. Ctrl+C stops it.
 
+### On a phone (PWA)
+
+The built site is an app a phone can add to its home screen: it opens without
+the browser's bar (`web/public/manifest.webmanifest`), and its files are kept
+on the phone (`web/public/sw.js`, the site's own files only, never `/api`).
+An employee who has no connection sees the shifts they saw last, said to be
+from then; signing out deletes them. Only `npm start` has this: in
+development (`npm run dev`) the service worker is not registered, so a change
+always shows.
+
+A phone offers "add to home screen" only over HTTPS (or on `localhost` itself),
+so on a real phone it comes with putting the server on the internet. Until
+then, Chrome's phone view (F12, then Ctrl+Shift+M) and its Application tab
+show the manifest and the service worker. The icons in `web/public/icons/`
+are temporary, until the app is designed.
+
 ## Developing it
 
 Two windows, so a change to the code shows at once:

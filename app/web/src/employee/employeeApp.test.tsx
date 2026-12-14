@@ -3,8 +3,9 @@
 import type { MyRound, MyShifts, Round, RoundShift, Submission } from '@schedule-search/shared'
 import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/fakeServer.ts'
+import { keepForOffline, offlineShifts } from './offline.ts'
 import { renderApp, TEST_ME } from '../test/render.tsx'
 
 const asEmployee = {
@@ -348,5 +349,86 @@ describe('my availability', () => {
     const { user } = open({ round: null, mine: null })
     await user.click(await screen.findByRole('tab', { name: /הזמינות שלי/ }))
     expect(screen.getByText(/אין כרגע הגשה פתוחה/)).toBeInTheDocument()
+  })
+})
+
+describe('with no connection (7.5)', () => {
+  // Before the week of the shift, so that it is not folded
+  beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-05T10:00:00'), toFake: ['Date'] }))
+  afterEach(() => vi.useRealTimers())
+
+  const mine: MyShifts = {
+    schedule: { fileName: 'december', rank: 1, period: { start: '2026-12-06', end: '2026-12-12' } },
+    inProblem: true,
+    shifts: [{ shift: 'SUN-M', date: '2026-12-06', time: '08:00-16:00', role: null, preferred: false, double: false }],
+    summary: { shifts: 1, minutes: 480, weeks: [{ start: '2026-12-06', end: '2026-12-12', shifts: 1 }] },
+  }
+
+  it('the shifts they saw are kept on the phone', async () => {
+    open({ round: null, mine: null }, mine)
+    await screen.findByRole('list', { name: 'השבוע 6.12–12.12' })
+    expect(offlineShifts()).toMatchObject({ me: asEmployee.me, shifts: mine })
+  })
+
+  it('the app opens with no server: the kept shifts, said to be from then, and "try again"', async () => {
+    keepForOffline(asEmployee.me, mine, new Date(2026, 11, 14, 15, 30))
+    const server = fakeServer()
+    server.answer('GET /api/me', 'unreachable')
+    const user = userEvent.setup()
+    renderApp('/', { auth: null })
+    expect(await screen.findByText('אין חיבור לשרת')).toBeInTheDocument()
+    expect(screen.getByText(/אלה המשמרות שלך כפי שנראו ב־14.12 15:30/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'השבוע 6.12–12.12' })).toHaveTextContent('ראשון 6.12')
+    expect(screen.getByText('Yossi C')).toBeInTheDocument()
+
+    server.answer('GET /api/me', { status: 200, body: asEmployee.me })
+    server.answer('GET /api/my/shifts', { status: 200, body: mine })
+    server.answer('GET /api/my/round', { status: 200, body: { round: null, mine: null } })
+    await user.click(screen.getByRole('button', { name: 'נסה שוב' }))
+    expect(await screen.findByRole('tab', { name: 'המשמרות שלי' })).toBeInTheDocument()
+    expect(screen.queryByText('אין חיבור לשרת')).not.toBeInTheDocument()
+  })
+
+  it('no server and nothing kept: as before', async () => {
+    fakeServer().answer('GET /api/me', 'unreachable')
+    renderApp('/', { auth: null })
+    expect(await screen.findByText(/אין חיבור לשרת. האם הוא רץ/)).toBeInTheDocument()
+  })
+
+  it('signing out deletes what was kept', async () => {
+    const { server, user } = open({ round: null, mine: null }, mine)
+    await screen.findByRole('list', { name: 'השבוע 6.12–12.12' })
+    server.answer('POST /api/auth/logout', { status: 204 })
+    await user.click(screen.getByRole('button', { name: 'יציאה' }))
+    expect(offlineShifts()).toBeNull()
+  })
+
+  it('a server that says no one is signed in deletes it too', async () => {
+    keepForOffline(asEmployee.me, mine)
+    fakeServer().answer('GET /api/me', { status: 401, body: { error: 'notSignedIn', message: '' } })
+    renderApp('/', { auth: null })
+    expect(await screen.findByRole('heading', { name: 'כניסה' })).toBeInTheDocument()
+    expect(offlineShifts()).toBeNull()
+  })
+
+  it("the connection goes while the app is open: their kept shifts; not another person's", async () => {
+    keepForOffline(asEmployee.me, mine)
+    const server = fakeServer()
+    server.answer('GET /api/my/shifts', 'unreachable')
+    server.answer('GET /api/my/round', 'unreachable')
+    renderApp('/', { auth: asEmployee })
+    expect(await screen.findByText(/אלה המשמרות שלך כפי שנראו ב־/)).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'השבוע 6.12–12.12' })).toBeInTheDocument()
+  })
+
+  it("another person's kept shifts are not shown", async () => {
+    keepForOffline({ ...asEmployee.me, person: { ...asEmployee.me.person, id: 99 } }, mine)
+    const server = fakeServer()
+    server.answer('GET /api/my/shifts', 'unreachable')
+    server.answer('GET /api/my/round', 'unreachable')
+    renderApp('/', { auth: asEmployee })
+    expect(await screen.findAllByText(/אין חיבור|השרת/)).not.toHaveLength(0)
+    expect(screen.queryByText(/כפי שנראו/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'השבוע 6.12–12.12' })).not.toBeInTheDocument()
   })
 })

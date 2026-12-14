@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiRequestError, SIGNED_OUT_EVENT } from '../api/request.ts'
+import { forgetOffline } from '../employee/offline.ts'
 import { authApi } from './api.ts'
 import { AuthContext, type Auth, type AuthState } from './authContext.ts'
 
@@ -29,7 +30,11 @@ export function AuthProvider({ children, initial }: { children: ReactNode; initi
 
   // Any request that finds the session gone (api/request.ts)
   useEffect(() => {
-    const signedOut = () => setState({ status: 'signedOut' })
+    // The server ended the session: what the phone kept for offline goes too (7.5)
+    const signedOut = () => {
+      forgetOffline()
+      setState({ status: 'signedOut' })
+    }
     window.addEventListener(SIGNED_OUT_EVENT, signedOut)
     return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut)
   }, [])
@@ -37,6 +42,7 @@ export function AuthProvider({ children, initial }: { children: ReactNode; initi
   const signOut = useCallback(async () => {
     // Out on this side too, even if the server could not be told
     await authApi.logout().catch(() => {})
+    forgetOffline()
     setState({ status: 'signedOut' })
   }, [])
 

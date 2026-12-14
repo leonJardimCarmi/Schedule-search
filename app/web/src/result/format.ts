@@ -47,6 +47,13 @@ export function weekLine({ shifts, full, belowWanted, belowMin }: WeekSummary): 
   return parts.join(' · ')
 }
 
+/** A moment in the user's own clock: "14.12 15:30" */
+export function formatMoment(iso: string): string {
+  const at = new Date(iso)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${at.getDate()}.${at.getMonth() + 1} ${two(at.getHours())}:${two(at.getMinutes())}`
+}
+
 /** Minutes as hours: 6240 → "104", 5670 → "94:30". The console drops the
  *  minutes (94 h); a manager who pays by the hour needs them. */
 export function formatHours(minutes: number): string {

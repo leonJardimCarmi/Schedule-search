@@ -8,7 +8,7 @@ import { isoDate } from '../problem/draft.ts'
 import { useDraft } from '../problem/draftContext.ts'
 import { asTemplate } from '../problem/templateStorage.ts'
 import type { WeekTemplate } from '../problem/template.ts'
-import { dayName, formatDayMonth } from '../result/format.ts'
+import { dayName, formatDayMonth, formatMoment } from '../result/format.ts'
 import { apiErrorText } from '../run/runText.ts'
 import { roundsApi } from './api.ts'
 import { putIntoProblem, roundShiftsOf, submissionSummary } from './managerRounds.ts'
@@ -20,13 +20,6 @@ const errorText = (error: unknown) => (error instanceof ApiRequestError ? apiErr
 const dayTitle = (date: string) => `${dayName(date)} ${formatDayMonth(date)}`
 const periodText = ({ start, end }: { start: string; end: string }) =>
   `${formatDayMonth(start)} – ${formatDayMonth(end)}`
-
-/** When it was sent, in the manager's own clock: "14.12 15:30" */
-function sentAt(iso: string): string {
-  const at = new Date(iso)
-  const hhmm = at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false })
-  return `${formatDayMonth(isoDate(at))} ${hhmm}`
-}
 
 /** A week from today: a usual time to send, which the manager changes */
 const inAWeek = () => isoDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
@@ -160,7 +153,7 @@ export function RoundPanel() {
                       <Table.Td>
                         <bdi>{employee.name}</bdi>
                       </Table.Td>
-                      <Table.Td>{submission ? sentAt(submission.submittedAt) : 'לא הגיש/ה'}</Table.Td>
+                      <Table.Td>{submission ? formatMoment(submission.submittedAt) : 'לא הגיש/ה'}</Table.Td>
                       <Table.Td>
                         {submission && submissionSummary(submission)}
                         {submission?.note && ' · יש הערה'}

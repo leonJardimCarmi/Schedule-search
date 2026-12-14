@@ -7,6 +7,8 @@ import { apiErrorText } from '../run/runText.ts'
 import { myApi } from './api.ts'
 import { MyAvailability } from './MyAvailability.tsx'
 import { MyShiftsView } from './MyShiftsView.tsx'
+import { keepForOffline, offlineShifts } from './offline.ts'
+import { formatMoment } from '../result/format.ts'
 
 export type Loaded<T> = { status: 'loading' } | { status: 'failed'; text: string } | { status: 'ready'; value: T }
 
@@ -54,6 +56,14 @@ export function EmployeeApp() {
   if (chosen === null && round.status !== 'loading') setChosen(waiting ? 'availability' : 'shifts')
   const tab = chosen ?? 'shifts'
 
+  // The shifts they saw are kept on the phone, for a time with no connection (7.5)
+  useEffect(() => {
+    if (shifts.status === 'ready') keepForOffline(me, shifts.value)
+  }, [me, shifts])
+  // The connection went while the app was open: the shifts this phone kept, if they are theirs
+  const kept = shifts.status === 'failed' ? offlineShifts() : null
+  const keptHere = kept && kept.me.person.id === me.person.id ? kept : null
+
   return (
     <AppShell header={{ height: 60 }} padding="md">
       <AppShell.Header>
@@ -92,7 +102,16 @@ export function EmployeeApp() {
             <Stack>
               <Title order={2}>המשמרות שלי</Title>
               {shifts.status === 'loading' && <Loader size="sm" aria-label="טוען את המשמרות" />}
-              {shifts.status === 'failed' && <Alert color="red">{shifts.text}</Alert>}
+              {shifts.status === 'failed' && !keptHere && <Alert color="red">{shifts.text}</Alert>}
+              {keptHere && (
+                <>
+                  <Alert color="yellow">
+                    {shifts.status === 'failed' && shifts.text} אלה המשמרות שלך כפי שנראו ב־
+                    {formatMoment(keptHere.savedAt)}.
+                  </Alert>
+                  <MyShiftsView mine={keptHere.shifts} />
+                </>
+              )}
               {shifts.status === 'ready' && <MyShiftsView mine={shifts.value} />}
             </Stack>
           </Tabs.Panel>

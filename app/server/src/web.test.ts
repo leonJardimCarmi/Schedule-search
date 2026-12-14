@@ -13,6 +13,8 @@ beforeAll(() => {
   mkdirSync(join(root, 'assets'))
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>the site</title>')
   writeFileSync(join(root, 'assets', 'index-HcpjC2C4.js'), 'console.log(1)')
+  writeFileSync(join(root, 'sw.js'), 'self.addEventListener("fetch", () => {})')
+  writeFileSync(join(root, 'manifest.webmanifest'), '{"name": "the site"}')
   app = buildApp({ webRoot: root })
 })
 afterAll(async () => {
@@ -43,6 +45,19 @@ describe('the built site, served by the server', () => {
     expect(response.statusCode).toBe(200)
     expect(response.headers['content-type']).toMatch(/javascript/)
     expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+  })
+
+  it('the service worker is asked for again every time, so a new one reaches the phones (7.5)', async () => {
+    const response = await get('/sw.js')
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toMatch(/javascript/)
+    expect(response.headers['cache-control']).toBe('no-cache')
+  })
+
+  it('the manifest is served as one, which the phone needs to offer "add to home screen"', async () => {
+    const response = await get('/manifest.webmanifest')
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toMatch(/^application\/manifest\+json/)
   })
 
   it('a file that is not there is a 404, not the page', async () => {
