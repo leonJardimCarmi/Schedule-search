@@ -131,22 +131,25 @@ export interface Round {
 }
 
 /**
- * What an employee answers for one shift. "unavailable" is for the manager
- * to read: in the problem it is the same as no answer (no line), because the
- * engine's unavailable would block every shift it touches (7.2b, A25).
+ * What an employee answers for one shift: they can work it, or would like to
+ * (7.2c, the user's choice: a shift they cannot work is one they leave empty).
  */
 export interface ShiftAnswer {
   shift: string
-  type: AvailabilityLine['type']
+  type: 'available' | 'preferred'
 }
 
-/** Something an employee says about one day: a note for the manager, and whether a double is fine */
+/** What an employee says about one day (7.2c) */
 export interface DayAnswer {
   date: string
-  /** "יכול רק עד 15:00": read by the manager, not by the engine */
-  note?: string
   /** A double (two shifts in a row) is fine on this day (D16) */
   double?: boolean
+  /**
+   * Hours they can work on this day besides the shifts they marked, "HH:MM-HH:MM"
+   * (an end before the start is past midnight): the engine may put them in any
+   * shift that is all inside one of them
+   */
+  hours?: string[]
 }
 
 /** What one employee sent */

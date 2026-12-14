@@ -1,27 +1,43 @@
-import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Group,
+  SegmentedControl,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  UnstyledButton,
+} from '@mantine/core'
 import type { DayAnswer, MyRound, RoundShift, ShiftAnswer, Submission } from '@schedule-search/shared'
 import { useEffect, useMemo, useState } from 'react'
 import { ApiRequestError } from '../api/request.ts'
-import { cellMarks, typeNames } from '../pages/builder/availabilityText.ts'
 import { dayName, formatDayMonth } from '../result/format.ts'
 import { apiErrorText } from '../run/runText.ts'
 import { myApi } from './api.ts'
 import {
+  answerMarks,
+  answerNames,
   answerOf,
-  answerText,
   dayOf,
+  dayWithBadHours,
   fillUnanswered,
   inRoundOrder,
+  nextAnswer,
+  rowsOf,
   shiftName,
-  shiftsByDate,
   shiftsText,
   unanswered,
+  weeksOf,
   withAnswer,
   withDay,
-  type AnswerType,
 } from './myAvailability.ts'
 
-const TYPES = ['available', 'preferred', 'unavailable'] as const
+/** The most hours a day may add (the server's limit too) */
+const MAX_HOURS = 4
 
 interface Props {
   myRound: MyRound
@@ -30,12 +46,14 @@ interface Props {
 }
 
 const dayTitle = (date: string) => `${dayName(date)} ${formatDayMonth(date)}`
+const weekTitle = (dates: string[]) => `${formatDayMonth(dates[0])}–${formatDayMonth(dates[dates.length - 1])}`
 
 /**
- * "הזמינות שלי" (A25, steps 7.2 and 7.2b): the round's shifts, day by day,
- * with big buttons for each shift, and a note and "a double is fine" for a
- * day. Nothing goes to the manager until "שלח" (the user's choice); sending
- * again replaces it, until the last day.
+ * "הזמינות שלי" (A25, steps 7.2 to 7.2c): a table for each week, as the
+ * user drew it: the days are the columns, the shifts the rows, and a tap on a
+ * shift goes empty, ✓, ★, empty. Below them "a double is fine" and more hours
+ * for each day. Nothing goes to the manager until "שלח" (the user's choice);
+ * sending again replaces it, until the last day.
  */
 export function MyAvailability({ myRound, onSent }: Props) {
   const { round, mine } = myRound
@@ -45,27 +63,28 @@ export function MyAvailability({ myRound, onSent }: Props) {
     return (
       <Stack>
         <Alert color="gray">ההגשה לתקופה {period} נסגרה.</Alert>
-        {mine ? <SentShifts shifts={round.shifts} mine={mine} /> : <Text>לא שלחת זמינות לתקופה הזו.</Text>}
+        {mine ? <SentDays shifts={round.shifts} mine={mine} /> : <Text>לא שלחת זמינות לתקופה הזו.</Text>}
       </Stack>
     )
   }
   return <OpenRound key={round.id} myRound={myRound} period={period} onSent={onSent} />
 }
 
-/** What they sent to a round that is closed: to read, not to change */
-function SentShifts({ shifts, mine }: { shifts: RoundShift[]; mine: Submission }) {
+/** What they sent to a round that is closed, day by day: to read, not to change */
+function SentDays({ shifts, mine }: { shifts: RoundShift[]; mine: Submission }) {
+  const dates = [...new Set([...shifts.map((s) => s.date), ...mine.days.map((d) => d.date)])].sort()
   return (
     <Stack gap={4} component="ul" p={0} m={0} style={{ listStyle: 'none' }} aria-label="מה ששלחת">
-      {shiftsByDate(shifts).map(([date, dayShifts]) => {
-        const day = dayOf(mine.days, date)
+      {dates.map((date) => {
+        const marked = shifts.flatMap((shift) => {
+          const answer = shift.date === date ? answerOf(mine.answers, shift.id) : undefined
+          return answer ? [`${shiftName(shift)} ${answerMarks[answer]}`] : []
+        })
+        const { double, hours = [] } = dayOf(mine.days, date)
+        const parts = [...marked, ...(double ? ['כפולה'] : []), ...(hours.length ? [`שעות ${hours.join(', ')}`] : [])]
         return (
           <Text component="li" key={date} size="sm">
-            <b>{dayTitle(date)}:</b>{' '}
-            {dayShifts
-              .map((shift) => `${shiftName(shift)}: ${answerText(answerOf(mine.answers, shift.id))}`)
-              .join(' · ')}
-            {day.double && ' · מוכן לכפולה'}
-            {day.note && ` · "${day.note}"`}
+            <b>{dayTitle(date)}:</b> {parts.length ? parts.join(' · ') : 'לא סימנת'}
           </Text>
         )
       })}
@@ -76,10 +95,12 @@ function SentShifts({ shifts, mine }: { shifts: RoundShift[]; mine: Submission }
 function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
   const round = myRound.round!
   const sent = myRound.mine
-  const byDate = useMemo(() => shiftsByDate(round.shifts), [round.shifts])
+  const weeks = useMemo(() => weeksOf(round.period), [round.period])
+  const [week, setWeek] = useState(0)
   const [answers, setAnswers] = useState<ShiftAnswer[]>(sent?.answers ?? [])
   const [days, setDays] = useState<DayAnswer[]>(sent?.days ?? [])
   const [note, setNote] = useState(sent?.note ?? '')
+  const [editing, setEditing] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -89,6 +110,7 @@ function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
     !same(days, sent?.days ?? []) ||
     note.trim() !== (sent?.note ?? '')
   const notAnswered = unanswered(answers, round.shifts).length
+  const badHours = dayWithBadHours(days)
 
   // Leaving with changes that were not sent asks first (the browser's own question)
   useEffect(() => {
@@ -107,7 +129,6 @@ function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
         days,
         ...(note.trim() && { note: note.trim() }),
       })
-      setDays(kept.days)
       setNote(kept.note ?? '')
       onSent(kept)
     } catch (error) {
@@ -117,13 +138,14 @@ function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
     }
   }
 
+  const dates = weeks[week] ?? []
   return (
     <Stack>
       <div>
         <Text fw={700}>הזמינות שלך לתקופה {period}</Text>
         <Text size="sm">
-          אפשר לשלוח עד {dayTitle(round.deadline)} (כולל), ולשנות ולשלוח שוב עד אז. משמרת שלא סימנת היא משמרת שלא תשובץ
-          בה.
+          לחיצה על משמרת: ✓ יכול, עוד לחיצה ★ מעדיף, ועוד אחת מנקה. משמרת ריקה היא משמרת שלא תשובץ בה. אפשר לשלוח עד{' '}
+          {dayTitle(round.deadline)} (כולל), ולשנות ולשלוח שוב עד אז.
         </Text>
       </div>
       {sent && !changed && (
@@ -142,123 +164,272 @@ function OpenRound({ myRound, period, onSent }: Props & { period: string }) {
           onClick={() => setAnswers(fillUnanswered(answers, round.shifts, 'available'))}
           disabled={!notAnswered}
         >
-          זמין בכל המשמרות שלא סימנתי
+          ✓ בכל המשמרות שלא סימנתי
         </Button>
       </Group>
-      <Stack gap="xs" component="ul" p={0} m={0} style={{ listStyle: 'none' }} aria-label="הימים">
-        {byDate.map(([date, dayShifts]) => (
-          <DayCard
-            key={date}
-            date={date}
-            shifts={dayShifts}
-            answers={answers}
-            day={dayOf(days, date)}
-            onAnswer={(shift, type) => setAnswers(withAnswer(answers, shift, type))}
-            onDay={(changes) => setDays(withDay(days, date, changes))}
-          />
-        ))}
-      </Stack>
+      {weeks.length > 1 && (
+        <SegmentedControl
+          aria-label="שבוע"
+          value={String(week)}
+          onChange={(value) => setWeek(Number(value))}
+          data={weeks.map((w, i) => ({ value: String(i), label: weekTitle(w) }))}
+          fullWidth
+          size="xs"
+        />
+      )}
+      <WeekTable
+        dates={dates}
+        shifts={round.shifts}
+        answers={answers}
+        days={days}
+        editing={editing}
+        onAnswer={(shift, type) => setAnswers(withAnswer(answers, shift, type))}
+        onDouble={(date, double) => setDays(withDay(days, date, { double }))}
+        onEdit={(date) => setEditing(editing === date ? null : date)}
+      />
+      {editing && dates.includes(editing) && (
+        <HoursEditor
+          date={editing}
+          hours={dayOf(days, editing).hours ?? []}
+          onChange={(hours) => setDays(withDay(days, editing, { hours }))}
+          onClose={() => setEditing(null)}
+        />
+      )}
       <Textarea
-        label="הערה כללית למנהל (לא חובה)"
+        label="הערה למנהל (לא חובה)"
         value={note}
         onChange={(e) => setNote(e.currentTarget.value)}
         maxLength={500}
         rows={3}
       />
       {notAnswered > 0 && <Text size="sm">{shiftsText(notAnswered)} לא סומנו. בהן לא תשובץ.</Text>}
+      {badHours && (
+        <Text size="sm" c="red">
+          {badHours.why === 'incomplete'
+            ? `בשעות של ${dayTitle(badHours.date)} חסרה שעת התחלה או סוף.`
+            : `ב${dayTitle(badHours.date)} אותן שעות פעמיים.`}
+        </Text>
+      )}
       {failure && <Alert color="red">{failure}</Alert>}
-      <Button size="md" onClick={() => void send()} loading={sending} disabled={Boolean(sent) && !changed}>
+      <Button
+        size="md"
+        onClick={() => void send()}
+        loading={sending}
+        disabled={(Boolean(sent) && !changed) || badHours !== null}
+      >
         {sent ? 'שלח שוב' : 'שלח למנהל'}
       </Button>
     </Stack>
   )
 }
 
-interface DayCardProps {
-  date: string
+interface WeekTableProps {
+  dates: string[]
   shifts: RoundShift[]
   answers: ShiftAnswer[]
-  day: DayAnswer
-  onAnswer: (shift: string, type: AnswerType | null) => void
-  onDay: (changes: Omit<DayAnswer, 'date'>) => void
+  days: DayAnswer[]
+  editing: string | null
+  onAnswer: (shift: string, type: ReturnType<typeof nextAnswer>) => void
+  onDouble: (date: string, double: boolean) => void
+  onEdit: (date: string) => void
 }
 
-/** One day: a row for each shift, and below them what they say about the day */
-function DayCard({ date, shifts, answers, day, onAnswer, onDay }: DayCardProps) {
-  const title = dayTitle(date)
-  const [more, setMore] = useState(Boolean(day.note || day.double))
+const cellColor = {
+  available: 'var(--mantine-color-green-light)',
+  preferred: 'var(--mantine-color-teal-light-hover)',
+}
+
+/** One week: a column for each day, a row for each shift, and the rows of the double and the hours */
+function WeekTable({ dates, shifts, answers, days, editing, onAnswer, onDouble, onEdit }: WeekTableProps) {
+  const rows = rowsOf(shifts, dates)
+  const shiftsOn = (date: string) => rows.filter((row) => row.byDate.has(date)).length
   return (
-    <Card withBorder padding="sm" component="li" aria-label={title}>
-      <Text fw={700} mb={4}>
-        {title}
-      </Text>
-      <Stack gap="sm">
-        {shifts.map((shift) => {
-          const answer = answerOf(answers, shift.id)
-          const who = `${title} ${shiftName(shift)}`
-          return (
-            <div key={shift.id} role="group" aria-label={who}>
-              <Group gap="xs" justify="space-between" wrap="nowrap">
-                <Group gap={6} wrap="nowrap">
-                  <Text fw={600}>{shiftName(shift)}</Text>
-                  {shift.name && (
-                    <Text size="sm" c="dimmed">
-                      {shift.time}
-                    </Text>
-                  )}
-                  {shift.role && (
-                    <Badge size="sm" variant="light">
-                      {shift.role}
-                    </Badge>
-                  )}
-                </Group>
-                <Text size="xs" c={answer ? undefined : 'dimmed'} ta="end">
-                  {answerText(answer)}
+    <Table
+      withTableBorder
+      withColumnBorders
+      horizontalSpacing={2}
+      verticalSpacing={2}
+      style={{ tableLayout: 'fixed' }}
+      aria-label={`השבוע ${weekTitle(dates)}`}
+    >
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th w={64}>
+            <Text size="xs">משמרת</Text>
+          </Table.Th>
+          {dates.map((date) => (
+            <Table.Th key={date} ta="center">
+              <Text size="xs" fw={700}>
+                {dayName(date)}
+              </Text>
+              <Text size="xs">{formatDayMonth(date)}</Text>
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {rows.map((row) => (
+          <Table.Tr key={row.name}>
+            <Table.Th scope="row">
+              <Text size="xs" fw={700}>
+                {row.name}
+              </Text>
+              {row.time && row.time !== row.name && (
+                <Text size="xs" c="dimmed" dir="ltr" ta="right">
+                  {row.time}
                 </Text>
-              </Group>
-              <Group gap={6} mt={4} grow>
-                {TYPES.map((type) => (
-                  <Button
-                    key={type}
-                    size="md"
-                    px={4}
-                    variant={answer === type ? 'filled' : 'default'}
-                    color={type === 'unavailable' ? 'red' : type === 'preferred' ? 'teal' : 'green'}
-                    aria-pressed={answer === type}
-                    aria-label={`${typeNames[type]}, ${who}`}
-                    onClick={() => onAnswer(shift.id, answer === type ? null : type)}
+              )}
+            </Table.Th>
+            {dates.map((date) => {
+              const shift = row.byDate.get(date)
+              // No shift here: gray, so that an empty shift (white, to tap) does not look like it
+              if (!shift) {
+                return (
+                  <Table.Td
+                    key={date}
+                    aria-label={`${dayTitle(date)}: אין ${row.name}`}
+                    ta="center"
+                    c="dimmed"
+                    style={{ background: 'var(--mantine-color-gray-light)' }}
                   >
-                    {cellMarks[type]} {typeNames[type]}
-                  </Button>
-                ))}
-              </Group>
-            </div>
+                    —
+                  </Table.Td>
+                )
+              }
+              const answer = answerOf(answers, shift.id)
+              return (
+                <Table.Td key={date} p={0} style={{ background: answer && cellColor[answer] }}>
+                  <UnstyledButton
+                    w="100%"
+                    mih={44}
+                    ta="center"
+                    fz="lg"
+                    aria-label={`${dayTitle(date)}, ${shiftName(shift)} ${shift.time}: ${
+                      answer ? answerNames[answer] : 'לא סומן'
+                    }`}
+                    onClick={() => onAnswer(shift.id, nextAnswer(answer))}
+                  >
+                    {answer ? answerMarks[answer] : ''}
+                    {!row.time && (
+                      <Text component="span" size="9px" display="block" dir="ltr">
+                        {shift.time}
+                      </Text>
+                    )}
+                  </UnstyledButton>
+                </Table.Td>
+              )
+            })}
+          </Table.Tr>
+        ))}
+        <Table.Tr>
+          <Table.Th scope="row">
+            <Text size="xs">כפולה</Text>
+          </Table.Th>
+          {dates.map((date) => (
+            <Table.Td key={date} ta="center">
+              {shiftsOn(date) > 1 && (
+                <Checkbox
+                  aria-label={`מוכן לכפולה, ${dayTitle(date)}`}
+                  checked={dayOf(days, date).double === true}
+                  onChange={(e) => onDouble(date, e.currentTarget.checked)}
+                  styles={{ body: { justifyContent: 'center' } }}
+                />
+              )}
+            </Table.Td>
+          ))}
+        </Table.Tr>
+        <Table.Tr>
+          <Table.Th scope="row">
+            <Text size="xs">שעות</Text>
+          </Table.Th>
+          {dates.map((date) => {
+            const count = dayOf(days, date).hours?.length ?? 0
+            return (
+              <Table.Td key={date} p={0}>
+                <UnstyledButton
+                  w="100%"
+                  mih={36}
+                  ta="center"
+                  fz="sm"
+                  aria-label={`שעות, ${dayTitle(date)}${count ? `: ${count}` : ''}`}
+                  aria-expanded={editing === date}
+                  onClick={() => onEdit(date)}
+                >
+                  {count ? `◐ ${count}` : '+'}
+                </UnstyledButton>
+              </Table.Td>
+            )
+          })}
+        </Table.Tr>
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+/** The hours of one day besides its shifts: "12:00-15:30" and "17:30-00:00" */
+function HoursEditor({
+  date,
+  hours,
+  onChange,
+  onClose,
+}: {
+  date: string
+  hours: string[]
+  onChange: (hours: string[]) => void
+  onClose: () => void
+}) {
+  const title = dayTitle(date)
+  const set = (index: number, range: string) => onChange(hours.map((h, i) => (i === index ? range : h)))
+  return (
+    <Card withBorder>
+      <Stack gap="xs">
+        <div>
+          <Text fw={700}>שעות ב{title}</Text>
+          <Text size="sm" c="dimmed">
+            שעות שאפשר לעבוד בהן חוץ מהמשמרות שסימנת. תשובץ רק במשמרת שכולה בתוך השעות האלה. סוף לפני ההתחלה הוא אחרי
+            חצות.
+          </Text>
+        </div>
+        {hours.map((range, i) => {
+          const [start = '', end = ''] = range.split('-')
+          const n = i + 1
+          return (
+            <Group key={i} gap="xs" wrap="nowrap">
+              <TextInput
+                type="time"
+                aria-label={`מ־, שעות ${n}, ${title}`}
+                value={start}
+                onChange={(e) => set(i, `${e.currentTarget.value}-${end}`)}
+                w={130}
+              />
+              <Text>עד</Text>
+              <TextInput
+                type="time"
+                aria-label={`עד, שעות ${n}, ${title}`}
+                value={end}
+                onChange={(e) => set(i, `${start}-${e.currentTarget.value}`)}
+                w={130}
+              />
+              <Button
+                variant="subtle"
+                color="red"
+                px={6}
+                aria-label={`מחק שעות ${n}, ${title}`}
+                onClick={() => onChange(hours.filter((_, j) => j !== i))}
+              >
+                מחק
+              </Button>
+            </Group>
           )
         })}
-        {more ? (
-          <Stack gap="xs">
-            <TextInput
-              label="הערה ליום הזה"
-              aria-label={`הערה, ${title}`}
-              placeholder="למשל: יכול רק עד 15:00"
-              value={day.note ?? ''}
-              onChange={(e) => onDay({ note: e.currentTarget.value })}
-              maxLength={200}
-            />
-            {shifts.length > 1 && (
-              <Checkbox
-                label="מוכן לכפולה ביום הזה"
-                aria-label={`מוכן לכפולה, ${title}`}
-                checked={day.double === true}
-                onChange={(e) => onDay({ double: e.currentTarget.checked })}
-              />
-            )}
-          </Stack>
-        ) : (
-          <Button variant="subtle" size="xs" onClick={() => setMore(true)} aria-label={`הערה ליום, ${title}`}>
-            + הערה ליום{shifts.length > 1 ? ' או כפולה' : ''}
+        <Group>
+          <Button variant="default" disabled={hours.length >= MAX_HOURS} onClick={() => onChange([...hours, '-'])}>
+            הוסף שעות
           </Button>
-        )}
+          <Button variant="subtle" onClick={onClose}>
+            סגור
+          </Button>
+        </Group>
       </Stack>
     </Card>
   )

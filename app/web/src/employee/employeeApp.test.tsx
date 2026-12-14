@@ -1,7 +1,7 @@
 // The employee's own app (A22, A25): their shifts (6.6), and their
 // availability for the round the manager opened (7.2).
 import type { MyRound, MyShifts, Round, RoundShift, Submission } from '@schedule-search/shared'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakeServer } from '../test/fakeServer.ts'
@@ -14,18 +14,21 @@ const asEmployee = {
 const noShifts: MyShifts = { schedule: null, inProblem: false, shifts: [] }
 
 /**
- * Two shifts on Sunday, one on Monday with no name, and nothing on the other
- * days; until Sunday 20.12. Not in date order, as a problem whose shifts were
- * changed by hand: the days are shown in it all the same.
+ * Two weeks (Sunday 3.1 to Tuesday 12.1), until Sunday 20.12. Sunday has two
+ * shifts with names, Monday the opening and a night with no name, and the
+ * second Sunday an opening. Not in date order, as a problem whose shifts were
+ * changed by hand: the table is in date order all the same.
  */
 const shifts: RoundShift[] = [
   { id: '0104-N', date: '2027-01-04', time: '23:00-07:00' },
   { id: '0103-M', date: '2027-01-03', time: '12:00-17:00', name: 'פתיחה', role: 'cashier' },
   { id: '0103-E', date: '2027-01-03', time: '17:00-23:00', name: 'סגירה' },
+  { id: '0104-M', date: '2027-01-04', time: '12:00-17:00', name: 'פתיחה' },
+  { id: '0110-M', date: '2027-01-10', time: '12:00-17:00', name: 'פתיחה' },
 ]
 const round: Round = {
   id: 7,
-  period: { start: '2027-01-03', end: '2027-01-06' },
+  period: { start: '2027-01-03', end: '2027-01-12' },
   deadline: '2026-12-20',
   open: true,
   shifts,
@@ -34,9 +37,9 @@ const sent: Submission = {
   employeeId: 101,
   answers: [
     { shift: '0103-M', type: 'preferred' },
-    { shift: '0103-E', type: 'unavailable' },
+    { shift: '0104-M', type: 'available' },
   ],
-  days: [{ date: '2027-01-03', note: 'עד 20:00', double: true }],
+  days: [{ date: '2027-01-03', double: true, hours: ['18:00-22:00'] }],
   note: 'בחופש',
   submittedAt: '2026-12-14T09:00:00Z',
 }
@@ -84,31 +87,51 @@ describe('the employee app', () => {
   })
 })
 
+const cell = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: `) })
+const opening = 'ראשון 3.1, פתיחה 12:00-17:00'
+
 describe('my availability', () => {
-  it("a round waiting for them: its tab opens, with the days that have shifts and each shift's name", async () => {
+  it('a round waiting for them: its tab opens, with a table of the first week, days by shifts', async () => {
     open({ round, mine: null })
     expect(await screen.findByRole('tab', { name: /הזמינות שלי/, selected: true })).toBeInTheDocument()
     expect(screen.getByLabelText('מחכה לך')).toBeInTheDocument()
-    const days = within(screen.getByRole('list', { name: 'הימים' })).getAllByRole('listitem')
-    expect(days.map((d) => d.getAttribute('aria-label'))).toEqual(['ראשון 3.1', 'שני 4.1'])
-    const opening = screen.getByRole('group', { name: 'ראשון 3.1 פתיחה' })
-    expect(opening).toHaveTextContent('פתיחה12:00-17:00cashier')
-    expect(opening).toHaveTextContent('לא סומן: לא תשובץ בה')
-    // A shift with no name is called by its hours
-    expect(screen.getByRole('group', { name: 'שני 4.1 23:00-07:00' })).toBeInTheDocument()
+    const table = screen.getByRole('table', { name: 'השבוע 3.1–9.1' })
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent)
+    expect(headers).toEqual(['משמרת', 'ראשון3.1', 'שני4.1', 'שלישי5.1', 'רביעי6.1', 'חמישי7.1', 'שישי8.1', 'שבת9.1'])
+    // The rows in the order of the day, and a shift with no name called by its hours
+    const rows = within(table)
+      .getAllByRole('rowheader')
+      .map((h) => h.textContent)
+    expect(rows).toEqual(['פתיחה12:00-17:00', 'סגירה17:00-23:00', '23:00-07:00', 'כפולה', 'שעות'])
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: לא סומן`)
+    expect(within(table).getByLabelText('שני 4.1: אין סגירה')).toHaveTextContent('—')
     expect(screen.getByText(/אפשר לשלוח עד ראשון 20.12 \(כולל\)/)).toBeInTheDocument()
-    expect(screen.getByText('3 משמרות לא סומנו. בהן לא תשובץ.')).toBeInTheDocument()
+    expect(screen.getByText('5 משמרות לא סומנו. בהן לא תשובץ.')).toBeInTheDocument()
   })
 
-  it('answers each shift, sends them in the order of the shifts with the note, and says it was sent', async () => {
+  it('a tap goes empty, available, preferred, and empty again', async () => {
+    const { user } = open({ round, mine: null })
+    await screen.findByRole('table')
+    await user.click(cell(opening))
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: זמין`)
+    expect(cell(opening)).toHaveTextContent('✓')
+    await user.click(cell(opening))
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: מעדיף`)
+    expect(cell(opening)).toHaveTextContent('★')
+    await user.click(cell(opening))
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: לא סומן`)
+  })
+
+  it('sends the answers in the order of the shifts, with the note, and says it was sent', async () => {
     const { server, user } = open({ round, mine: null })
-    // Not in the order of the round's shifts: they are sent in it
-    await user.click(await screen.findByRole('button', { name: 'מעדיף, ראשון 3.1 פתיחה' }))
-    await user.click(screen.getByRole('button', { name: 'זמין, שני 4.1 23:00-07:00' }))
-    expect(screen.getByRole('button', { name: 'מעדיף, ראשון 3.1 פתיחה' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('group', { name: 'ראשון 3.1 פתיחה' })).toHaveTextContent('מעדיף')
-    expect(screen.getByText('משמרת אחת לא סומנו. בהן לא תשובץ.')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('הערה כללית למנהל (לא חובה)'), ' בחופש ')
+    await screen.findByRole('table')
+    await user.click(cell(opening))
+    await user.click(cell(opening))
+    await user.click(cell('שני 4.1, 23:00-07:00 23:00-07:00'))
+    expect(screen.getByText('3 משמרות לא סומנו. בהן לא תשובץ.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('הערה למנהל (לא חובה)'), ' בחופש ')
 
     const answers = [
       { shift: '0104-N', type: 'available' },
@@ -118,87 +141,137 @@ describe('my availability', () => {
     await user.click(screen.getByRole('button', { name: 'שלח למנהל' }))
     expect(await screen.findByText(/שלחת. המנהל רואה את הזמינות שלך/)).toBeInTheDocument()
     expect(sentBodies(server)).toEqual([{ answers, days: [], note: 'בחופש' }])
-    expect(screen.getByLabelText('הערה כללית למנהל (לא חובה)')).toHaveValue('בחופש')
+    expect(screen.getByLabelText('הערה למנהל (לא חובה)')).toHaveValue('בחופש')
     expect(screen.getByRole('button', { name: 'שלח שוב' })).toBeDisabled()
     expect(screen.queryByLabelText('מחכה לך')).not.toBeInTheDocument()
   })
 
-  it('the same button again clears the shift', async () => {
+  it('the next week, and ✓ in every shift not marked, in all the weeks', async () => {
     const { user } = open({ round, mine: null })
-    const available = await screen.findByRole('button', { name: 'זמין, ראשון 3.1 סגירה' })
-    await user.click(available)
-    await user.click(available)
-    expect(available).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('group', { name: 'ראשון 3.1 סגירה' })).toHaveTextContent('לא סומן')
-  })
-
-  it('available in every shift not marked, and the marked ones stay', async () => {
-    const { user } = open({ round, mine: null })
-    await user.click(await screen.findByRole('button', { name: 'לא זמין, ראשון 3.1 סגירה' }))
-    await user.click(screen.getByRole('button', { name: 'זמין בכל המשמרות שלא סימנתי' }))
-    expect(screen.getByRole('group', { name: 'ראשון 3.1 פתיחה' })).toHaveTextContent('זמין')
-    expect(screen.getByRole('group', { name: 'ראשון 3.1 סגירה' })).toHaveTextContent('לא זמין')
-    expect(screen.getByRole('button', { name: 'זמין, שני 4.1 23:00-07:00' })).toHaveAttribute('aria-pressed', 'true')
+    await screen.findByRole('table')
+    await user.click(cell(opening))
+    await user.click(cell(opening))
+    await user.click(screen.getByRole('button', { name: '✓ בכל המשמרות שלא סימנתי' }))
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: מעדיף`)
+    expect(cell('ראשון 3.1, סגירה 17:00-23:00')).toHaveAccessibleName(/: זמין$/)
+    await user.click(screen.getByRole('radio', { name: '10.1–12.1' }))
+    const second = screen.getByRole('table', { name: 'השבוע 10.1–12.1' })
+    expect(within(second).getAllByRole('columnheader')).toHaveLength(4)
+    // One shift on that Sunday: no double to approve
+    expect(screen.queryByLabelText('מוכן לכפולה, ראשון 10.1')).not.toBeInTheDocument()
+    expect(cell('ראשון 10.1, פתיחה 12:00-17:00')).toHaveAccessibleName(/: זמין$/)
     expect(screen.queryByText(/לא סומנו/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'זמין בכל המשמרות שלא סימנתי' })).toBeDisabled()
   })
 
-  it('a note for a day and a double are sent with the day; a day with one shift has no double', async () => {
+  it('a double only on a day with more than one shift, sent with the day', async () => {
     const { server, user } = open({ round, mine: null })
-    await user.click(await screen.findByRole('button', { name: 'הערה ליום, ראשון 3.1' }))
-    await user.type(screen.getByLabelText('הערה, ראשון 3.1'), ' יכול רק עד 15:00 ')
-    await user.click(screen.getByLabelText('מוכן לכפולה, ראשון 3.1'))
-    await user.click(screen.getByRole('button', { name: 'הערה ליום, שני 4.1' }))
-    expect(screen.queryByLabelText('מוכן לכפולה, שני 4.1')).not.toBeInTheDocument()
-    // A note typed and erased leaves nothing of the day
-    await user.type(screen.getByLabelText('הערה, שני 4.1'), 'x')
-    await user.clear(screen.getByLabelText('הערה, שני 4.1'))
-    const day = { date: '2027-01-03', note: 'יכול רק עד 15:00', double: true }
-    server.answer('PUT /api/my/round', { status: 200, body: { ...sent, answers: [], days: [day], note: null } })
+    await screen.findByRole('table')
+    expect(screen.queryByLabelText('מוכן לכפולה, שלישי 5.1')).not.toBeInTheDocument()
+    await user.click(screen.getByLabelText('מוכן לכפולה, שני 4.1'))
+    server.answer('PUT /api/my/round', { status: 200, body: sent })
     await user.click(screen.getByRole('button', { name: 'שלח למנהל' }))
-    expect(sentBodies(server)).toEqual([{ answers: [], days: [{ ...day, note: ' יכול רק עד 15:00 ' }] }])
-    // What the server kept, trimmed, is what is on the screen: nothing waits to be sent
-    expect(await screen.findByText(/שלחת. המנהל רואה את הזמינות שלך/)).toBeInTheDocument()
-    expect(screen.getByLabelText('הערה, ראשון 3.1')).toHaveValue('יכול רק עד 15:00')
+    expect(sentBodies(server)).toEqual([{ answers: [], days: [{ date: '2027-01-04', double: true }] }])
+  })
+
+  it('hours for a day: more than one, not sent while one is not whole, and sent as they are', async () => {
+    const { server, user } = open({ round, mine: null })
+    await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'שעות, רביעי 6.1' }))
+    await user.click(screen.getByRole('button', { name: 'הוסף שעות' }))
+    await user.click(screen.getByRole('button', { name: 'הוסף שעות' }))
+    const time = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    time('מ־, שעות 1, רביעי 6.1', '12:00')
+    time('עד, שעות 1, רביעי 6.1', '15:30')
+    time('מ־, שעות 2, רביעי 6.1', '17:30')
+    expect(screen.getByText('בשעות של רביעי 6.1 חסרה שעת התחלה או סוף.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'שלח למנהל' })).toBeDisabled()
+    time('עד, שעות 2, רביעי 6.1', '00:00')
+    expect(screen.getByRole('button', { name: 'שעות, רביעי 6.1: 2' })).toHaveTextContent('◐ 2')
+
+    server.answer('PUT /api/my/round', { status: 200, body: sent })
+    await user.click(screen.getByRole('button', { name: 'שלח למנהל' }))
+    expect(sentBodies(server)).toEqual([
+      { answers: [], days: [{ date: '2027-01-06', hours: ['12:00-15:30', '17:30-00:00'] }] },
+    ])
+  })
+
+  it('the same hours twice on a day: said, and not sent', async () => {
+    const { server, user } = open({ round, mine: null })
+    await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'שעות, רביעי 6.1' }))
+    for (const n of [1, 2]) {
+      await user.click(screen.getByRole('button', { name: 'הוסף שעות' }))
+      fireEvent.change(screen.getByLabelText(`מ־, שעות ${n}, רביעי 6.1`), { target: { value: '08:00' } })
+      fireEvent.change(screen.getByLabelText(`עד, שעות ${n}, רביעי 6.1`), { target: { value: '12:00' } })
+    }
+    expect(screen.getByText('ברביעי 6.1 אותן שעות פעמיים.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'שלח למנהל' })).toBeDisabled()
+    // Erased, the day says nothing more, and is not sent
+    await user.click(screen.getByRole('button', { name: 'מחק שעות 2, רביעי 6.1' }))
+    await user.click(screen.getByRole('button', { name: 'מחק שעות 1, רביעי 6.1' }))
+    expect(screen.getByRole('button', { name: 'שעות, רביעי 6.1' })).toHaveTextContent('+')
+    server.answer('PUT /api/my/round', { status: 200, body: sent })
+    await user.click(screen.getByRole('button', { name: 'שלח למנהל' }))
+    expect(sentBodies(server)).toEqual([{ answers: [], days: [] }])
+  })
+
+  it('four hours in a day at most', async () => {
+    const { user } = open({ round, mine: null })
+    await screen.findByRole('table')
+    await user.click(screen.getByRole('button', { name: 'שעות, רביעי 6.1' }))
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: 'הוסף שעות' }))
+    expect(screen.getByRole('button', { name: 'הוסף שעות' })).toBeDisabled()
+  })
+
+  it('a shift of the same name with other hours on one day: the row has no hours, the cell has its own', async () => {
+    const friday = { id: '0108-M', date: '2027-01-08', time: '08:00-13:00', name: 'פתיחה' }
+    open({ round: { ...round, shifts: [...shifts, friday] }, mine: null })
+    const table = await screen.findByRole('table', { name: 'השבוע 3.1–9.1' })
+    expect(within(table).getAllByRole('rowheader')[0]).toHaveTextContent(/^פתיחה$/)
+    expect(cell('שישי 8.1, פתיחה 08:00-13:00')).toHaveTextContent('08:00-13:00')
+    expect(cell(opening)).toHaveTextContent('12:00-17:00')
   })
 
   it('sent before: what they sent, the shifts tab first, and a change waits for "send again"', async () => {
     const { user } = open({ round, mine: sent })
     expect(await screen.findByRole('tab', { name: 'המשמרות שלי', selected: true })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: /הזמינות שלי/ }))
-    expect(screen.getByRole('button', { name: 'לא זמין, ראשון 3.1 סגירה' })).toHaveAttribute('aria-pressed', 'true')
-    // A day with a note opens with it
-    expect(screen.getByLabelText('הערה, ראשון 3.1')).toHaveValue('עד 20:00')
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: מעדיף`)
     expect(screen.getByLabelText('מוכן לכפולה, ראשון 3.1')).toBeChecked()
+    expect(screen.getByRole('button', { name: 'שעות, ראשון 3.1: 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'שלח שוב' })).toBeDisabled()
     await user.click(screen.getByLabelText('מוכן לכפולה, ראשון 3.1'))
     expect(screen.getByText(/יש שינויים שעוד לא נשלחו/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'שלח שוב' })).toBeEnabled()
   })
 
-  it('a change only in the general note waits for "send again" too', async () => {
+  it('a change only in the note waits for "send again" too', async () => {
     const { user } = open({ round, mine: sent })
     await user.click(await screen.findByRole('tab', { name: /הזמינות שלי/ }))
-    await user.type(screen.getByLabelText('הערה כללית למנהל (לא חובה)'), ' בשבוע הראשון')
+    await user.type(screen.getByLabelText('הערה למנהל (לא חובה)'), ' בשבוע הראשון')
     expect(screen.getByText(/יש שינויים שעוד לא נשלחו/)).toBeInTheDocument()
   })
 
   it('closed while they worked: said, and nothing is lost on the screen', async () => {
     const { server, user } = open({ round, mine: null })
-    await user.click(await screen.findByRole('button', { name: 'זמין, ראשון 3.1 פתיחה' }))
+    await screen.findByRole('table')
+    await user.click(cell(opening))
     server.answer('PUT /api/my/round', { status: 409, body: { error: 'roundClosed', message: 'closed' } })
     await user.click(screen.getByRole('button', { name: 'שלח למנהל' }))
     expect(await screen.findByText(/ההגשה נסגרה/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'זמין, ראשון 3.1 פתיחה' })).toHaveAttribute('aria-pressed', 'true')
+    expect(cell(opening)).toHaveAccessibleName(`${opening}: זמין`)
   })
 
-  it('a closed round: what they sent, to read only', async () => {
+  it('a closed round: what they sent, day by day, to read only', async () => {
     const { user } = open({ round: { ...round, open: false }, mine: sent })
     await user.click(await screen.findByRole('tab', { name: /הזמינות שלי/ }))
-    expect(screen.getByText('ההגשה לתקופה 3.1 – 6.1 נסגרה.')).toBeInTheDocument()
+    expect(screen.getByText('ההגשה לתקופה 3.1 – 12.1 נסגרה.')).toBeInTheDocument()
     const what = within(screen.getByRole('list', { name: 'מה ששלחת' })).getAllByRole('listitem')
-    expect(what[0]).toHaveTextContent('ראשון 3.1: פתיחה: מעדיף · סגירה: לא זמין · מוכן לכפולה · "עד 20:00"')
-    expect(what[1]).toHaveTextContent('שני 4.1: 23:00-07:00: לא סומן')
+    expect(what.map((li) => li.textContent)).toEqual([
+      'ראשון 3.1: פתיחה ★ · כפולה · שעות 18:00-22:00',
+      'שני 4.1: פתיחה ✓',
+      'ראשון 10.1: לא סימנת',
+    ])
     expect(screen.queryByRole('button', { name: /שלח/ })).not.toBeInTheDocument()
   })
 

@@ -70,10 +70,10 @@ const close = () => app.inject({ method: 'POST', url: '/api/rounds/current/close
 
 const answers = [
   { shift: '0103-M', type: 'preferred' },
-  { shift: '0103-E', type: 'unavailable' },
   { shift: '0104-N', type: 'available' },
 ]
-const days = [{ date: '2027-01-03', note: 'יכול רק עד 15:00', double: true }]
+const days = [{ date: '2027-01-03', double: true, hours: ['12:00-15:30', '17:30-00:00'] }]
+const fiveHours = ['06:00-07:00', '08:00-09:00', '10:00-11:00', '12:00-13:00', '14:00-15:00']
 
 describe('a round of sending availability', () => {
   it('the manager opens it with the shifts; it is open, and nothing was sent yet', async () => {
@@ -140,7 +140,7 @@ describe('sending availability', () => {
     await open()
   })
 
-  it('an answer for each shift, a day, and a note: kept, and the manager sees them', async () => {
+  it('an answer for each shift, a day with hours and a double, and a note: kept, and the manager sees them', async () => {
     const response = await sendAvailability({ answers, days, note: ' בחופש בשבוע הראשון ' })
     expect(response.statusCode).toBe(200)
     expect(response.json<Submission>()).toMatchObject({ employeeId: 101, answers, days, note: 'בחופש בשבוע הראשון' })
@@ -157,18 +157,18 @@ describe('sending availability', () => {
     expect(seen[0]).toMatchObject({ answers: [answers[0]], days: [], note: null })
   })
 
-  it('a day with nothing to say is not kept, and a note is trimmed; the days in date order', async () => {
+  it('a day with nothing to say is not kept, and the days are in date order', async () => {
     const sent = await sendAvailability({
       answers,
       days: [
-        { date: '2027-01-04', note: ' עד 15:00 ' },
-        { date: '2027-01-03', note: '   ', double: false },
+        { date: '2027-01-04', hours: ['08:00-12:00'] },
+        { date: '2027-01-03', hours: [], double: false },
         { date: '2027-01-02', double: true },
       ],
     })
     expect(sent.json<Submission>().days).toEqual([
       { date: '2027-01-02', double: true },
-      { date: '2027-01-04', note: 'עד 15:00' },
+      { date: '2027-01-04', hours: ['08:00-12:00'] },
     ])
   })
 
@@ -184,11 +184,15 @@ describe('sending availability', () => {
     ['a shift that is not in the round', { answers: [{ shift: '0105-M', type: 'available' }] }],
     ['a shift answered twice', { answers: [answers[0], { ...answers[0], type: 'available' }] }],
     ['a type that is not one', { answers: [{ shift: '0103-M', type: 'maybe' }] }],
+    ['unavailable, which is a shift left empty', { answers: [{ shift: '0103-M', type: 'unavailable' }] }],
     ['a field more', { answers: [{ ...answers[0], time: '07:00-15:00' }] }],
-    ['a day after the period', { answers, days: [{ date: '2027-02-01', note: 'x' }] }],
-    ['a day before the period', { answers, days: [{ date: '2026-12-31', note: 'x' }] }],
+    ['a day after the period', { answers, days: [{ date: '2027-02-01', double: true }] }],
+    ['a day before the period', { answers, days: [{ date: '2026-12-31', double: true }] }],
     ['a day twice', { answers, days: [days[0], days[0]] }],
-    ['a note of a day longer than 200', { answers, days: [{ date: '2027-01-03', note: 'א'.repeat(201) }] }],
+    ['hours that are not hours', { answers, days: [{ date: '2027-01-03', hours: ['12:00-24:00'] }] }],
+    ['the same hours twice', { answers, days: [{ date: '2027-01-03', hours: ['12:00-15:00', '12:00-15:00'] }] }],
+    ['more than 4 hours in a day', { answers, days: [{ date: '2027-01-03', hours: fiveHours }] }],
+    ['a note for a day, which is no more', { answers, days: [{ date: '2027-01-03', note: 'x' }] }],
   ])('refuses %s', async (_name, bad) => {
     expect((await sendAvailability(bad)).statusCode).toBe(400)
   })
@@ -201,7 +205,7 @@ describe('sending availability', () => {
   it('a day inside the period that does not exist', async () => {
     await close()
     await open({ ...january, period: { start: '2027-01-01', end: '2027-03-31' } })
-    expect((await sendAvailability({ answers, days: [{ date: '2027-02-30', note: 'x' }] })).statusCode).toBe(400)
+    expect((await sendAvailability({ answers, days: [{ date: '2027-02-30', double: true }] })).statusCode).toBe(400)
   })
 
   it('closed by the manager: nothing more is sent', async () => {

@@ -178,6 +178,31 @@ describe('a database from before a new migration', () => {
     expect(db.prepare('SELECT code FROM businesses').get()).toEqual({ code: 'cafe-tlv' })
     db.close()
   })
+
+  it('from 7.2b, what was sent: deleted by 008, and the round stays', () => {
+    const path = join(folder, 'app.db')
+    const old = new DatabaseSync(path, { enableForeignKeyConstraints: true })
+    migrate(old, readMigrations(new URL('./migrations/', import.meta.url)).slice(0, 7))
+    addBusiness(old)
+    old
+      .prepare(
+        `INSERT INTO availability_rounds (business_id, period_start, period_end, deadline, created_at, shifts)
+         VALUES (1, '2027-01-01', '2027-01-31', '2026-12-20', '2026-12-14T10:00:00Z', '[]')`,
+      )
+      .run()
+    old
+      .prepare(
+        `INSERT INTO availability_submissions (round_id, employee_id, answers, days, submitted_at)
+         VALUES (1, 101, '[{"shift":"0103-M","type":"unavailable"}]', '[]', '2026-12-14T11:00:00Z')`,
+      )
+      .run()
+    old.close()
+
+    const db = openDatabase(path)
+    expect(db.prepare('SELECT count(*) AS n FROM availability_submissions').get()).toEqual({ n: 0 })
+    expect(db.prepare('SELECT count(*) AS n FROM availability_rounds').get()).toEqual({ n: 1 })
+    db.close()
+  })
 })
 
 describe('databasePath', () => {

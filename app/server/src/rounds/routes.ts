@@ -23,6 +23,8 @@ const DATE = '^\\d{4}-\\d{2}-\\d{2}$'
 const TIME = '^([01]\\d|2[0-3]):[0-5]\\d-([01]\\d|2[0-3]):[0-5]\\d$'
 /** A round of a year at most: enough for any schedule, and a limit on a request */
 const MAX_DAYS = 366
+/** Hours of one day besides the shifts: "12:00-15:30 and 17:30-00:00" is two */
+const MAX_HOURS = 4
 /** Shifts in a round: 24 a day for a year is far more than any business, and still a limit */
 const MAX_SHIFTS = MAX_DAYS * 24
 
@@ -64,14 +66,19 @@ const answer = {
   required: ['shift', 'type'],
   properties: {
     shift: { type: 'string', minLength: 1, maxLength: 64 },
-    type: { enum: ['available', 'preferred', 'unavailable'] },
+    // A shift they cannot work is one they leave empty (7.2c)
+    type: { enum: ['available', 'preferred'] },
   },
 }
 const day = {
   type: 'object',
   additionalProperties: false,
   required: ['date'],
-  properties: { date, note: { type: 'string', maxLength: 200 }, double: { type: 'boolean' } },
+  properties: {
+    date,
+    double: { type: 'boolean' },
+    hours: { type: 'array', maxItems: MAX_HOURS, items: { type: 'string', pattern: TIME } },
+  },
 }
 const sendBody = {
   type: 'object',
@@ -185,13 +192,14 @@ export function roundRoutes(app: FastifyInstance, db: DatabaseSync) {
       if (twice) return invalid(reply, `the shift ${twice} is answered twice`)
 
       const days: DayAnswer[] = []
-      for (const { date, note, double } of request.body.days ?? []) {
+      for (const { date, double, hours = [] } of request.body.days ?? []) {
         if (!isDate(date) || date < round.period.start || date > round.period.end) {
           return invalid(reply, `a day outside the round's period: ${date}`)
         }
+        const twiceHours = repeated(hours)
+        if (twiceHours) return invalid(reply, `the hours ${twiceHours} come twice on ${date}`)
         // A day with nothing to say is not kept
-        const text = note?.trim()
-        if (text || double) days.push({ date, ...(text && { note: text }), ...(double && { double }) })
+        if (hours.length || double) days.push({ date, ...(double && { double }), ...(hours.length && { hours }) })
       }
       const twiceDay = repeated(days.map((d) => d.date))
       if (twiceDay) return invalid(reply, `the day ${twiceDay} comes twice`)

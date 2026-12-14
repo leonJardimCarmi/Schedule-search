@@ -6,10 +6,11 @@ import type { AvailabilityLine, RoundShift, Submission } from './api.ts'
 /**
  * A line for each shift they can work, with the shift's own hours: the
  * engine needs a line that covers the whole shift, and this one is exactly
- * it. "unavailable" gives no line: with no line the engine does not assign
- * them either (availability is opt-in), and an unavailable line would also
- * block a neighbouring shift that overlaps it. A shift that is no longer in
- * the round is skipped. The lines are in the round's order of shifts.
+ * it. A shift with no answer gets no line, so the engine does not put them
+ * in it (availability is opt-in). The hours they gave for a day become
+ * "available" lines too: they only add shifts, never block one. A day where
+ * a double is fine puts "double" on all its lines. A shift that is no longer
+ * in the round is skipped. The lines are in date order, the shifts first.
  */
 export function answersToLines(
   shifts: RoundShift[],
@@ -17,9 +18,14 @@ export function answersToLines(
 ): AvailabilityLine[] {
   const typeOf = new Map(answers.map((answer) => [answer.shift, answer.type]))
   const doubles = new Set(days.filter((day) => day.double).map((day) => day.date))
-  return shifts.flatMap((shift): AvailabilityLine[] => {
+  const double = (date: string) => (doubles.has(date) ? { double: true } : {})
+  const fromShifts = shifts.flatMap((shift): AvailabilityLine[] => {
     const type = typeOf.get(shift.id)
-    if (type !== 'available' && type !== 'preferred') return []
-    return [{ date: shift.date, time: shift.time, type, ...(doubles.has(shift.date) && { double: true }) }]
+    return type ? [{ date: shift.date, time: shift.time, type, ...double(shift.date) }] : []
   })
+  const fromHours = days.flatMap(({ date, hours = [] }) =>
+    hours.map((time): AvailabilityLine => ({ date, time, type: 'available', ...double(date) })),
+  )
+  // A stable sort: in each date the shifts' lines stay first, in the round's order
+  return [...fromShifts, ...fromHours].sort((a, b) => a.date.localeCompare(b.date))
 }
